@@ -1,0 +1,40 @@
+import {normalizeDataset} from "./normalize";
+import type {Experiment} from "./types";
+const template=(id:string,title:string,muscle:string,equipment="barbell")=>({id,title,type:"weight_reps",primary_muscle_group:muscle,secondary_muscle_groups:[],equipment});
+export const rawDemoTemplates=[
+ template("bench","Bench Press","chest"),template("triceps","Triceps Pushdown","triceps","machine"),template("incline","Incline Dumbbell Press","chest","dumbbell"),
+ template("squat","Barbell Squat","quadriceps"),template("rdl","Romanian Deadlift","hamstrings"),template("legpress","Leg Press","quadriceps","machine"),
+ template("row","Barbell Row","upper_back"),template("curl","Biceps Curl","biceps","dumbbell"),template("pulldown","Lat Pulldown","lats","machine")
+];
+const titleFor=(id:string)=>rawDemoTemplates.find(t=>t.id===id)!.title;
+const set=(index:number,weight_kg:number,reps:number,type="normal",rpe:number|null=8)=>({index,weight_kg,reps,type,rpe});
+const ex=(id:string,index:number,weight:number,reps=5,rpe:number|null=8)=>({exercise_template_id:id,title:titleFor(id),index,superset_id:null,sets:[set(0,Math.round(weight*.55/2.5)*2.5,8,"warmup",null),set(1,weight,reps,"normal",rpe),set(2,weight,reps,"normal",rpe),set(3,weight-2.5,reps,"normal",rpe)]});
+const base=Date.UTC(2026,6,30,17),hour=3600000;
+export const rawDemoWorkouts=Array.from({length:56},(_,i)=>{
+ const elapsed=i*60+(i%6===2?18:i%6===3?-6:0);
+ const start=base+elapsed*hour;const sequence=i%4===0||i%4===3?"A":"B";const after=sequence==="B";
+ const bench=97.5+Math.floor(i/8)*2.5-(after?5:0)-(i%8>=4?2.5:0)+(i%7===4?2.5:0);
+ const squat=125+Math.floor(i/9)*2.5-(after?7.5:0)+(i%5===3?2.5:0);
+ const row=72.5+Math.floor(i/10)*2.5-(after?2.5:0);
+ const build=(kind:string,offset:number,target:string,factor:string,extra:string,w:number,f:number,x:number)=>{
+   const extraBefore=kind==="push"&&i%8>=4;const ordered=[...(extraBefore?[extra]:[]),...(after?[factor]:[]),target,...(!after?[factor]:[]),...(!extraBefore?[extra]:[])];
+   const date=new Date(start+offset*hour).toISOString(),end=new Date(start+(offset+1)*hour).toISOString();
+   return {id:`demo-${kind}-${i}`,title:kind==="push"?"Push • Strength":kind==="legs"?"Lower • Strength":"Pull • Strength",start_time:date,end_time:end,updated_at:end,exercises:ordered.map((id,k)=>ex(id,k,id===target?w:id===factor?f:x,id===target?5:8,id===target?8:7.5))};
+ };
+ return [build("push",0,"bench","triceps","incline",bench,35,27.5),build("legs",19,"squat","rdl","legpress",squat,90,160),build("pull",39,"row","curl","pulldown",row,17.5,65)];
+}).flat();
+export const demoData=normalizeDataset(rawDemoWorkouts,rawDemoTemplates,true);
+export const demoExperiment:Experiment={id:"demo-exp",targetId:"bench",factorId:"triceps",name:"Does triceps first affect my bench?",createdAt:rawDemoWorkouts[rawDemoWorkouts.length-12].start_time,sequence:["A","B","B","A","B","A","A","B"]};
+
+// A second entirely generated scenario: fixed order and no RPE.
+// Deliberately different from any real person's training history.
+export const stableDemoData=normalizeDataset(rawDemoWorkouts.filter(w=>w.id.startsWith("demo-push")).slice(0,24).map((w,i)=>({
+ ...w,id:`synthetic-fixed-${i}`,title:"Fixed routine • Synthetic",
+ exercises:["bench","incline","triceps"].map((id,index)=>ex(id,index,id==="bench"?80+Math.floor(i/6)*2.5:id==="incline"?25:30,id==="bench"?5:8,null))
+})),rawDemoTemplates,true);
+
+// Third synthetic scenario: stable bench output, falling incline output, increasing triceps output.
+export const plateauDemoData=normalizeDataset(rawDemoWorkouts.filter(w=>w.id.startsWith("demo-push")).slice(0,24).map((w,i)=>({
+ ...w,id:`synthetic-coach-${i}`,title:"Coach case • Synthetic",
+ exercises:["bench","incline","triceps"].map((id,index)=>ex(id,index,id==="bench"?90:id==="incline"?32.5-Math.floor(i/6)*2.5:25+Math.floor(i/6)*2.5,id==="bench"?5:8,8))
+})),rawDemoTemplates,true);

@@ -1,0 +1,12 @@
+import {build} from "esbuild";
+import {readdir,readFile,writeFile,mkdir} from "node:fs/promises";
+import {resolve} from "node:path";
+const dir=resolve(".next/static/chunks");
+const cssFiles=(await readdir(dir)).filter(f=>f.endsWith(".css"));
+if(!cssFiles.length)throw Error("Run npm run build first.");
+const css=(await Promise.all(cssFiles.map(f=>readFile(resolve(dir,f),"utf8")))).join("\n");
+const r=await build({entryPoints:["scripts/offline-entry.tsx"],bundle:true,write:false,platform:"browser",format:"iife",minify:true,target:"es2022",define:{"process.env.NODE_ENV":'"production"'}});
+const js=r.outputFiles[0].text.replaceAll(/<\/script/gi,"<\\/script");
+await mkdir("dist",{recursive:true});
+await writeFile("dist/GYM-DNA-demo.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="GYM DNA standalone synthetic demonstration"><title>GYM DNA — Synthetic Demo</title><style>${css}</style></head><body><div id="root"></div><script>${js}</script></body></html>`);
+console.log("Offline demo: dist/GYM-DNA-demo.html");

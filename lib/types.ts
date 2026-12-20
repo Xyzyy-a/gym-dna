@@ -1,0 +1,10 @@
+export type SetType = "normal"|"warmup"|"failure"|"dropset";
+export type WorkSet = {index:number; type:SetType; weightKg:number|null; reps:number|null; rpe:number|null};
+export type Template={id:string; title:string; type:string; primaryMuscle:string; secondaryMuscles:string[]; equipment:string};
+export type Exercise={id:string; title:string; index:number; orderKnown:boolean; supersetId:number|null; setOrderKnown?:boolean; template:Template|null; sets:WorkSet[]};
+export type Workout={id:string;title:string;start:string;end:string;updated:string;exercises:Exercise[]};
+export type Dataset={workouts:Workout[]; templates:Template[]; syncedAt:string; synthetic:boolean; warnings:string[]};
+export type Session={workoutId:string;title:string;date:string;end:string;exerciseId:string;exerciseTitle:string;muscle:string;position:number;weight:number;reps:number;rpe:number|null;setType:SetType;score:number;previousHours:number|null;orderKnown:boolean;superset:boolean;before:string[];after:string[];priorSets:number;workoutSignature:string;otherSetCounts:Record<string,number>};
+export type Pair={exposed:Session;control:Session;delta:number;cost:number};
+export type Finding={id:string;kind:"order"|"spacing";targetId:string;target:string;factorId:string;factor:string;title:string;description:string;delta:number|null;pairs:Pair[];median:number|null;q1:number|null;q3:number|null;positive:number;negative:number;rpeMissing:number;status:"Insufficient data"|"Exploratory"|"More observations"|"Repeated direction";laterPairs:Pair[];laterMedian:number|null};
+export type Experiment={id:string;targetId:string;factorId:string;createdAt:string;name:string;sequence:("A"|"B")[]};

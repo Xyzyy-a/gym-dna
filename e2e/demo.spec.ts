@@ -1,0 +1,47 @@
+import {test,expect} from "@playwright/test";
+test("dashboard, maps, evidence and experiments",async({page})=>{
+ await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Your training fingerprint"})).toBeVisible();
+ await expect(page.getByText("SYNTHETIC DEMO",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Explore evidence"}).click();
+ await expect(page.getByRole("heading",{name:"Evidence explorer"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Evidence log"})).toBeVisible();
+ await page.getByRole("button",{name:"Plan an experiment"}).click();
+ await expect(page.getByRole("heading",{name:"Create order experiment"})).toBeVisible();
+ const hypothesis=await page.getByRole("textbox",{name:"Hypothesis name"}).inputValue();
+ await page.getByRole("button",{name:"Save experiment"}).click();
+ await expect(page.getByRole("heading",{name:hypothesis,exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Interference Map",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Interference map"})).toBeVisible();
+ await page.getByRole("button",{name:"Workout Autopsy",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Workout autopsy"})).toBeVisible();
+ await page.getByRole("button",{name:"Recovery Patterns",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Recovery patterns"})).toBeVisible();
+ await page.getByRole("button",{name:"Settings",exact:true}).click();
+ await expect(page.getByText("Developer setup required")).toBeVisible();
+ await expect(page.getByText("OAuth is not configured in this deployment.",{exact:false})).toBeVisible();
+ await page.getByRole("link",{name:"Privacy notice"}).click();
+ await expect(page.getByRole("heading",{name:"Privacy notice"})).toBeVisible();
+});
+test("mobile navigation and no horizontal page overflow",async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Your training fingerprint"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+ await page.getByRole("button",{name:"Open navigation"}).click();
+ await page.getByRole("button",{name:"Experiment Lab",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Experiment lab"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+test("fixed-routine scenario supports a hypothesis without fabricating a finding",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Fixed routine demo",exact:true}).click();
+ await expect(page.getByText("Fixed exercise position",{exact:true})).toBeVisible();
+ await expect(page.getByText("Your history has a fixed exercise position.",{exact:false})).toBeVisible();
+ await page.getByRole("button",{name:"Plan test"}).first().click();
+ await expect(page.getByRole("heading",{name:"Create order experiment"})).toBeVisible();
+ await page.getByRole("button",{name:"Save experiment"}).click();
+ await expect(page.getByText("0/8 sessions",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Overview",exact:true}).click();
+ await page.getByRole("button",{name:"Pattern demo",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Explore evidence"})).toBeVisible();
+});
