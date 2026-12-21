@@ -1,3 +1,4 @@
+import {verdict} from "./decision";
 import {analyze,experimentResults,median,percent,percentile,shortDate} from "./analytics";
 import type {Dataset,Experiment,Session} from "./types";
 import {historyBridge,LOG_GAP_DAYS} from "./history-bridge";
@@ -92,6 +93,16 @@ export function coachReport(data:Dataset,analysis:ReturnType<typeof analyze>,exp
   }
  }
  for(const e of experiments){const r=experimentResults(e,analysis.sessions);const t=data.templates.find(x=>x.id===e.targetId)?.title??"Target movement";
+  const decision=verdict(e,r);
+  if(decision.choice){
+   const existing=recommendations.findIndex(item=>item.id==="order:order:"+e.targetId+":"+e.factorId);
+   if(existing>=0)recommendations.splice(existing,1);
+   if(decision.choice==="apply"&&decision.prefer){
+    const factor=data.templates.find(x=>x.id===e.factorId)?.title??e.factorId;
+    add({id:"rule:"+e.id,topic:"experiments",title:t,evidence:"B vs A "+percent(r.delta)+" · n="+r.pairs.length,action:decision.prefer==="A"?t+" → "+factor:factor+" → "+t,limitation:"Personal experiment. Review if your priorities change.",targetId:e.targetId,level:"review"});
+   }
+   continue;
+  }
   add({id:"experiment:"+e.id,facts:{accepted:r.accepted.length,planned:e.sequence.length,pairs:r.pairs.length,delta:r.delta},topic:"experiments",title:"Review experiment: "+t,evidence:`${r.accepted.length}/${e.sequence.length} accepted sessions · ${r.pairs.length}/4 matched pairs · B vs A ${percent(r.delta)}.`,action:r.delta===null?(r.accepted.length>=e.sequence.length?"The sequence is complete but fewer than four comparable pairs were found. Review the recorded context; do not add workouts just to finish the test.":"Continue only during your existing suitable sessions. No result is available until four comparable pairs exist."):Math.abs(r.delta)<2?"Observed difference is small; neither order is established as superior. Review exact pairs.":"Review the matched pairs and your priority exercise. The observed difference may inform your choice, but it does not prove a causal improvement.",limitation:"Fixed sequence, not a blinded randomized trial. Missing or unmatched sessions are not treated as results.",level:r.delta===null?"observe":"review",targetId:e.targetId});
  }
  return {...v,trends,recommendations};
@@ -103,7 +114,7 @@ export function questionTopic(question:string):Topic|null{
  return null;
 }
 export function recommendationsFor(report:CoachReport,topic:Topic,targetId:string|null,goal:Goal){
- const rank=(r:Recommendation)=>r.level==="observe"?3:goal==="consistency"?(r.topic==="frequency"||r.topic==="volume"?0:2):r.topic==="order"&&goal==="strength"?0:r.topic==="progress"?1:2;
+ const rank=(r:Recommendation)=>r.id.startsWith("rule:")?-1:r.level==="observe"?3:goal==="consistency"?(r.topic==="frequency"||r.topic==="volume"?0:2):r.topic==="order"&&goal==="strength"?0:r.topic==="progress"?1:2;
  return report.recommendations.filter(r=>(topic==="overview"||r.topic===topic)&&(!targetId||!r.targetId||r.targetId===targetId)).sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id));
 }
 export function questionTarget(question:string, report:CoachReport):string|null{

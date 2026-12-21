@@ -16,7 +16,17 @@ export async function exchange(grant:"authorization_code"|"refresh_token",value:
 }
 export async function hevyGet(path:string,token:string,fetcher:Fetcher=fetch):Promise<Record<string,unknown>>{
  if(!/^\/v1\/(workouts(?:\/count)?|exercise_templates)(?:\?|$)/.test(path))throw new Error("Endpoint not permitted");
- const res=await fetcher("https://api.hevyapp.com"+path,{headers:{Authorization:`Bearer ${token}`,Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(12000)});
+ const request=()=>fetcher("https://api.hevyapp.com"+path,{headers:{Authorization:`Bearer ${token}`,Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(12000)});
+ let res=await request();
+ if([429,502,503,504].includes(res.status)){
+  const hint=res.headers.get("retry-after");
+  const wait=hint===null?500:/^\d+$/.test(hint)?Number(hint)*1000:Date.parse(hint)-Date.now();
+  if(Number.isFinite(wait)&&wait<=2500){
+   await res.body?.cancel();
+   await new Promise(resolve=>setTimeout(resolve,Math.max(100,wait)));
+   res=await request();
+  }
+ }
  if(!res.ok)throw new HevyError(res.status,res.status===429?"rate_limited":res.status===401?"unauthorized":"hevy_request_failed");
  const j=await res.json();if(j===null||typeof j!=="object"||Array.isArray(j))throw new HevyError(502,"invalid_api_response");return j;
 }

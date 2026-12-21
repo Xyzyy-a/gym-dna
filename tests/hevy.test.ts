@@ -16,3 +16,11 @@ describe("synchronization",()=>{
  it("fetches every page and handles refresh snapshot edits/deletions without stale workouts",async()=>{let raw=[...rawDemoWorkouts.slice(0,12)];const mock=async(input:RequestInfo|URL,init?:RequestInit)=>{const u=new URL(String(input));expect((init?.headers as Record<string,string>).Authorization).toBe("Bearer access");if(u.pathname.endsWith("/count"))return json({workout_count:raw.length});if(u.pathname.endsWith("/exercise_templates"))return json({page_count:1,exercise_templates:rawDemoTemplates});const page=Number(u.searchParams.get("page"));return json({page_count:Math.ceil(raw.length/10),workouts:raw.slice((page-1)*10,page*10)});};const first=await fetchDataset("access",mock);expect(first.workouts.length).toBe(12);const deleted=raw[0].id;raw=raw.slice(1);raw[0]={...raw[0],title:"Updated workout"};const updated=await fetchDataset("access",mock);expect(updated.workouts).toHaveLength(11);expect(updated.workouts.some(w=>w.id===deleted)).toBe(false);expect(updated.workouts.some(w=>w.title==="Updated workout")).toBe(true);});
  it("rejects partial imports on pagination errors",async()=>{const mock=async(input:RequestInfo|URL)=>{const u=new URL(String(input));return Number(u.searchParams.get("page"))===1?json({page_count:2,workouts:[]}):json({},500);};await expect(paginated("/v1/workouts","workouts","access",mock)).rejects.toMatchObject({status:500});});
 });
+it("retries a short Retry-After once and respects long cooldowns",async()=>{
+ const get=vi.fn().mockResolvedValueOnce(new Response("",{status:429,headers:{"retry-after":"0"}})).mockResolvedValueOnce(json({ok:true}));
+ expect(await hevyGet("/v1/workouts","test",get)).toEqual({ok:true});
+ expect(get).toHaveBeenCalledTimes(2);
+ const slow=vi.fn().mockResolvedValue(new Response("",{status:429,headers:{"retry-after":"60"}}));
+ await expect(hevyGet("/v1/workouts","test",slow)).rejects.toMatchObject({status:429});
+ expect(slow).toHaveBeenCalledTimes(1);
+});
