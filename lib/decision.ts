@@ -42,7 +42,7 @@ export function verdict(e: Experiment, r: Result) {
     snapshot,
     choice,
     canExtend:
-      done && !e.extensionAt && e.sequence.length === 8 && r.pairs.length === 3,
+      done && !e.extensionAt && ((e.sequence.length === 8 && r.pairs.length === 3) || (e.sequence.length === 4 && r.pilotDelta !== null)),
   };
 }
 export function decide(
@@ -58,7 +58,8 @@ export function decide(
       ...e,
       decision: undefined,
       extensionAt: now,
-      sequence: [...e.sequence, "A", "B"],
+      extensionFrom: e.sequence.length,
+      sequence: e.sequence.length === 4 ? [...e.sequence, "B", "A", "B", "A"] : [...e.sequence, "A", "B"],
     };
   if ((action === "apply" && v.prefer) || (action === "dismiss" && v.done))
     return { ...e, decision: { choice: action, snapshot: v.snapshot } };

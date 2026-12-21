@@ -11,7 +11,7 @@ vi.mock("../lib/server/store", () => ({
   ...store,
   AuthError: class extends Error {},
 }));
-import { PATCH } from "../app/api/experiments/route";
+import { PATCH, POST } from "../app/api/experiments/route";
 const e = { ...demoExperiment, createdAt: "2001-01-01T00:00:00.000Z" };
 const r = experimentResults(e, sessions(demoData));
 const base = {
@@ -69,4 +69,14 @@ it("saves a decision against fresh evidence only", async () => {
   expect((await response.json()).experiments[0].decision.choice).toBe(
     "dismiss",
   );
+});
+
+it("creates four-session pilot without changing default eight-session protocol", async () => {
+ const payload={targetId:"bench",factorId:"triceps",name:"Order test"};
+ for(const [length,sequence] of [[4,["A","B","A","B"]],[8,["A","B","B","A","B","A","A","B"]]] as const){
+  const res=await POST(req({...payload,sessions:length}));
+  expect(res.status).toBe(200);
+  expect((await res.json()).experiments.at(-1).sequence).toEqual(sequence);
+ }
+ expect((await POST(req({...payload,sessions:5}))).status).toBe(400);
 });
