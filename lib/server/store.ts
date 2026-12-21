@@ -1,4 +1,5 @@
 import {Pool,type PoolClient} from "pg";
+import {databaseConfig} from "./database-config";
 import {CONSENT_VERSION} from "@/lib/consent";
 import {decrypt,encrypt,hashSession,randomToken} from "./security";
 import {exchange,hevyGet,HevyError,type Grant,type Tokens} from "./hevy";
@@ -6,7 +7,7 @@ import type {Experiment} from "@/lib/types";
 import type {PlanDraft} from "@/lib/planner";
 export class AuthError extends Error{constructor(){super("not_connected");}}
 let pool:Pool|undefined;
-export function db(){if(!pool){if(!process.env.DATABASE_URL)throw Error("Database not configured");pool=new Pool({connectionString:process.env.DATABASE_URL,max:3,connectionTimeoutMillis:10000,idleTimeoutMillis:10000});}return pool;}
+export function db(){if(!pool){if(!process.env.DATABASE_URL)throw Error("Database not configured");pool=new Pool({...databaseConfig(process.env.DATABASE_URL),max:3,connectionTimeoutMillis:10000,idleTimeoutMillis:10000});}return pool;}
 type Connection={hevy_user_id:string;username:string;token_ciphertext:string;token_version:string;experiments_ciphertext:string|null;plans_ciphertext:string|null};
 const tokenContext=(uid:string)=>`tokens:${uid}`;
 const experimentContext=(uid:string)=>`experiments:${uid}`;
