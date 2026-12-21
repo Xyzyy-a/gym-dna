@@ -38,3 +38,9 @@ export const plateauDemoData=normalizeDataset(rawDemoWorkouts.filter(w=>w.id.sta
  ...w,id:`synthetic-coach-${i}`,title:"Coach case • Synthetic",
  exercises:["bench","incline","triceps"].map((id,index)=>ex(id,index,id==="bench"?90:id==="incline"?32.5-Math.floor(i/6)*2.5:25+Math.floor(i/6)*2.5,id==="bench"?5:8,8))
 })),rawDemoTemplates,true);
+
+// Sparse return-to-logging case: a 91-day gap and two recent sessions. Fully synthetic.
+export const returnDemoData=normalizeDataset([0,5,10,15,106,111].map((day,i)=>{
+ const start=Date.UTC(2026,7,30,17)+day*24*hour,end=start+hour;
+ return {id:"synthetic-return-"+i,title:i<4?"Archived strength • Synthetic":"Return session • Synthetic",start_time:new Date(start).toISOString(),end_time:new Date(end).toISOString(),updated_at:new Date(end).toISOString(),exercises:["bench","incline","triceps"].map((id,index)=>ex(id,index,id==="bench"?[92.5,95,95,97.5,82.5,85][i]:id==="incline"?25:30,id==="bench"?5:8,8))};
+}),rawDemoTemplates,true);

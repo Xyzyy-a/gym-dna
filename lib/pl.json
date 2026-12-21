@@ -715,5 +715,12 @@
   "Review last session": "Sprawdź ostatnią sesję",
   "Use the rehearsal below to see how this sequence works.": "Użyj symulacji poniżej, aby sprawdzić, jak działa ta sekwencja.",
   "Keep the rest of the session comparable. Record actual load, reps and effort in Hevy, then sync.": "Zachowaj podobne warunki sesji. Zapisz w Hevy faktyczny ciężar, powtórzenia i wysiłek, a potem zsynchronizuj.",
-  "No reliable related exercise in these logs. Choose another target or review the recorded order.": "Brak wiarygodnego ćwiczenia do porównania. Wybierz inny cel lub sprawdź zapisaną kolejność."
+  "No reliable related exercise in these logs. Choose another target or review the recorded order.": "Brak wiarygodnego ćwiczenia do porównania. Wybierz inny cel lub sprawdź zapisaną kolejność.",
+  "Explore four synthetic cases": "Poznaj cztery przypadki syntetyczne",
+  "Explore repeated associations, fixed order, possible stagnation and a return after a logging gap. No private workout data is used. Switching cases resets demo experiments.": "Poznaj powtarzalne zależności, stałą kolejność, możliwą stagnację i powrót po przerwie w zapisach. Nie używamy prywatnych danych treningowych. Zmiana przypadku resetuje eksperymenty demonstracyjne.",
+  "Return demo": "Demo powrotu",
+  "Need ≥8 sets in one rep, effort and workout-context group over ≥28 days, with no gaps over 21 days. Historical reference: {0} against {1} earlier sets. Descriptive only.": "Potrzeba ≥8 serii o porównywalnych powtórzeniach, wysiłku i kontekście w ciągu ≥28 dni, bez przerw powyżej 21 dni. Referencja historyczna: {0} względem {1} wcześniejszych serii. Jedynie opis danych.",
+  "Need ≥8 sets in one rep, effort and workout-context group over ≥28 days, with no gaps over 21 days. Historical reference: {0} earlier records, no comparable estimate.": "Potrzeba ≥8 serii o porównywalnych powtórzeniach, wysiłku i kontekście w ciągu ≥28 dni, bez przerw powyżej 21 dni. Referencja historyczna: {0} wcześniejszych zapisów, brak porównywalnego oszacowania.",
+  "No eligible first set in the latest 21 logged days. Historical reference: {0} against {1} earlier sets. Descriptive only.": "Brak kwalifikującej się pierwszej serii w ostatnich 21 zapisanych dniach. Referencja historyczna: {0} względem {1} wcześniejszych serii. Jedynie opis danych.",
+  "No eligible first set in the latest 21 logged days. Historical reference: {0} earlier records, no comparable estimate.": "Brak kwalifikującej się pierwszej serii w ostatnich 21 zapisanych dniach. Referencja historyczna: {0} wcześniejszych zapisów, brak porównywalnego oszacowania."
 }

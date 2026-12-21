@@ -92,3 +92,22 @@ th{font-size:10px;letter-spacing:.3px;text-transform:uppercase;background:#20262
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .evidence-grid>*{min-width:0}
 @media(max-width:1023px){.evidence-grid{grid-template-columns:minmax(0,1fr)}.evidence-list .signals{max-height:180px}}
+
+/* History Bridge: archive evidence remains legible at narrow widths. */
+.history-bridge{border-color:#3e503b;background:linear-gradient(145deg,#222c24 0%,#1b1f25 55%);}
+.bridge-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.bridge-summary{min-width:0;padding:16px;border:1px solid #3b473b;background:#141a17;border-radius:12px}
+.bridge-number{font-size:clamp(28px,5vw,47px);font-weight:750;line-height:1.15;letter-spacing:-.04em;margin-top:8px;color:#b6f36a;overflow-wrap:anywhere}
+.bridge-number small{font-size:.52em;font-weight:650;letter-spacing:0;color:#e3e8e4}
+.bridge-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:10px}
+.bridge-stats>div{border-top:1px solid #35443a;padding-top:10px;display:grid;gap:4px;min-width:0}
+.bridge-stats strong{font-size:22px;font-variant-numeric:tabular-nums}.bridge-stats span{font-size:11px;color:#b2b9bc;overflow-wrap:anywhere}
+.bridge-record{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid #373f47;background:#21272d;padding:10px 12px;border-radius:9px}
+.bridge-record>div:first-child{flex:1}
+.bridge-current{border-color:#728b52;background:#273328}
+.bridge-gap{height:5px;border-top:1px dashed #687780;margin:8px 0}
+.bridge-audit{width:32px;height:32px;flex-shrink:0;display:grid;place-items:center;border:1px solid #526148;border-radius:7px;color:#b6f36a}
+.bridge-audit:hover{background:#34432b}.bridge-audit:focus-visible{outline:2px solid #b6f36a;outline-offset:2px}
+@media(max-width:720px){.bridge-layout{grid-template-columns:minmax(0,1fr);gap:13px}.bridge-summary{padding:12px}.bridge-record{padding:9px;gap:6px}}
+
+.bridge-number.bridge-negative{color:#fb8585}

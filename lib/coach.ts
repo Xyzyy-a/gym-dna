@@ -1,5 +1,6 @@
 import {analyze,experimentResults,median,percent,percentile,shortDate} from "./analytics";
 import type {Dataset,Experiment,Session} from "./types";
+import {historyBridge,LOG_GAP_DAYS} from "./history-bridge";
 const DAY=86400000;
 export const TOPICS=["overview","progress","order","alternatives","volume","frequency","spacing","experiments"] as const;
 export type Topic=typeof TOPICS[number];
@@ -22,7 +23,9 @@ export function progressTrends(ss:Session[],asOf:string|null):Trend[]{
   const unique=[...new Map(sortSessions(all).map(s=>[s.workoutId,s])).values()];
   const groups=new Map<string,Session[]>();
   for(const s of unique){if(!s.orderKnown||s.superset||!Number.isFinite(anchor)||date(s.date)>anchor||anchor-date(s.date)>84*DAY)continue;const key=signature(s);const v=groups.get(key)??[];v.push(s);groups.set(key,v);}
-  const best=[...groups].filter(([,xs])=>xs.length>=8&&date(xs.at(-1)!.date)-date(xs[0].date)>=28*DAY&&anchor-date(xs.at(-1)!.date)<=21*DAY&&xs.every((s,i)=>i===0||date(s.date)-date(xs[i-1].date)<=21*DAY)).sort((a,b)=>date(b[1].at(-1)!.date)-date(a[1].at(-1)!.date)||b[1].length-a[1].length||a[0].localeCompare(b[0]))[0]?.[1];
+  // A previous logging gap is not a permanent veto: evaluate only the latest uninterrupted phase of each context.
+  const phases=[...groups].map(([key,xs])=>{let start=0;for(let i=1;i<xs.length;i++)if(date(xs[i].date)-date(xs[i-1].date)>LOG_GAP_DAYS*DAY)start=i;return [key,xs.slice(start)] as const;});
+  const best=phases.filter(([,xs])=>xs.length>=8&&date(xs.at(-1)!.date)-date(xs[0].date)>=28*DAY&&anchor-date(xs.at(-1)!.date)<=21*DAY&&xs.every((s,i)=>i===0||date(s.date)-date(xs[i-1].date)<=21*DAY)).sort((a,b)=>date(b[1].at(-1)!.date)-date(a[1].at(-1)!.date)||b[1].length-a[1].length||a[0].localeCompare(b[0]))[0]?.[1];
   const base={id,title:unique[0].exerciseTitle,samples:best??[],early:[] as Session[],recent:[] as Session[],delta:null,spread:null,effortMissing:false,span:0,total:unique.length};
   if(!best){const stale=unique.every(s=>anchor-date(s.date)>21*DAY);return {...base,state:stale?"No recent comparable sessions":"Insufficient comparable data",reason:stale?"No eligible first set in the latest 21 logged days.":"Need ≥8 sets in one rep, effort and workout-context group over ≥28 days, with no gaps over 21 days."};}
   const early=best.slice(0,4),recent=best.slice(-4),a=median(early.map(s=>s.score))!,b=median(recent.map(s=>s.score))!,delta=pct(b,a);
@@ -64,7 +67,8 @@ export function coachReport(data:Dataset,analysis:ReturnType<typeof analyze>,exp
  const v=volume(data),trends=progressTrends(analysis.sessions,v.asOf),recommendations:Recommendation[]=[];
  const add=(r:Recommendation)=>recommendations.push(r);
  for(const t of trends){
-  const evidence=t.delta===null?t.reason:`${percent(t.delta)} median first-set e1RM · 4 + 4 comparable sessions over ${t.span} days.`;
+  const bridge=t.delta===null?historyBridge(analysis.sessions,t.id):null;
+  const evidence=t.delta===null?(bridge&&bridge.kind!=="first"?t.reason+" "+(bridge.difference!==null?`Historical reference: ${percent(bridge.difference)} against ${bridge.reference.length} earlier sets. Descriptive only.`:`Historical reference: ${bridge.reference.length} earlier records, no comparable estimate.`):t.reason):`${percent(t.delta)} median first-set e1RM · 4 + 4 comparable sessions over ${t.span} days.`;
   const limitation="Logged first sets are not measured maximal strength or muscle growth. "+(t.effortMissing?"RPE is missing; effort could have changed.":"Recorded RPE is not a direct measure of effort or recovery.");
   add({id:"progress:"+t.id,facts:{state:t.state,delta:t.delta,matchedSessions:t.samples.length,spanDays:t.span,effortMissing:t.effortMissing},topic:"progress",title:t.title+" · "+t.state,evidence,action:t.state==="Possible plateau"?"Review the goal and your progression method. If appropriate, test a different comfortable rep range or one familiar alternative, establish its own baseline, and keep other variables stable. Compare subsequent like-for-like sessions before calling it an improvement.":t.state==="Lower logged output"?"Review changes in technique, equipment, effort and schedule. Avoid forcing heavier loads based on this flag.":t.state==="Progressing"?"Keep tracking the existing approach; the observed increase does not establish that the current plan caused it.":t.state==="Mixed trend"?"Review individual sessions before modifying the program. Compare a consistent rep and effort range.":"Collect more comparable sets in your normal training schedule; no program change is justified by this result alone.",limitation,level:t.state==="Possible plateau"||t.state==="Lower logged output"?"review":"observe",targetId:t.id});
   if(t.state==="Possible plateau"||t.state==="Lower logged output"){
