@@ -26,6 +26,7 @@ describe("explicit consent before OAuth",()=>{
    const r=await POST(request(body));expect(r.status).toBe(400);expect(r.cookies.get(stateCookie)).toBeUndefined();
   }
   expect((await POST(request({consent:"yes",consent_version:CONSENT_VERSION},"https://example.org"))).status).toBe(403);
+  expect((await POST(request({consent:"yes",consent_version:CONSENT_VERSION},"null"))).status).toBe(403);
   expect(isCurrentConsentState(randomToken())).toBe(false);
  });
  it("rejects a callback carrying old or mismatching consent state before exchanging its code",async()=>{

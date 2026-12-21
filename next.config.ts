@@ -8,7 +8,11 @@ const config: NextConfig = {
       {key:"X-Frame-Options",value:"DENY"},
       {key:"Permissions-Policy",value:"camera=(), microphone=(), geolocation=()"},
       {key:"Content-Security-Policy",value:"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://hevy.com"}
-    ]}];
+    ]},
+    // Native form POSTs inherit the document's Referrer-Policy. no-referrer makes
+    // their Origin null; same-origin preserves the exact CSRF check while still
+    // suppressing referrers to Hevy and all other external destinations.
+    {source:"/connect",headers:[{key:"Referrer-Policy",value:"same-origin"}]}];
   }
 };
 export default config;
