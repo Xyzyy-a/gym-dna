@@ -27,3 +27,5 @@ Never include credentials or another person's private history.
 - Share genuine demo footage if promoting; do not manipulate connection counts.
 
 Official rules https://www.hevyapp.com/labs/rules/
+
+Official submission: https://form.typeform.com/to/CEbSAyiA. Apply for any required integration review in Hevy Developer Portal. Ensure reviewers have access to the repository without secrets. For sparse evidence show the dated pair cards; for a new live experiment show Historic starting point, copy the next variant, log a real workout in Hevy and sync. Old records do not count as executed experiment sessions.

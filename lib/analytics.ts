@@ -86,7 +86,8 @@ export function analyze(data:Dataset):{sessions:Session[];findings:Finding[];tar
  const targets=[...by].map(([id,a])=>({id,title:a[0].exerciseTitle,count:a.length})).sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id));
  const findings:Finding[]=[];
  for(const {id} of targets.slice(0,40)){const all=by.get(id)!;
-  if(all.length<4)continue;const [main,later]=chronologicalGroups(all);
+  // A pair is a candidate only; MIN_PAIRS still governs a headline effect.
+  if(all.length<2)continue;const [main,later]=chronologicalGroups(all);
   const factors=new Map<string,{before:number;after:number}>();
   for(const s of main)if(s.orderKnown&&!s.superset)for(const f of new Set([...s.before,...s.after])){if(s.before.includes(f)&&s.after.includes(f))continue;const v=factors.get(f)??{before:0,after:0};if(s.before.includes(f))v.before++;else v.after++;factors.set(f,v);}
   // Candidate selection by availability, not effect size; limit multiplicity.
