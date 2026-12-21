@@ -77,3 +77,14 @@ test("judge sandbox never requests account data even with an existing session", 
   await expect(page.getByText(/Your A.B rules/)).toBeVisible();
   expect(requests).toEqual([]);
 });
+test("status label remains fully readable at phone widths",async({page})=>{
+ await page.goto("/");
+ for(const width of [320,390,620]){
+  await page.setViewportSize({width,height:820});
+  for(const lang of ["en","pl"]){
+   await page.locator(".language-switch select").selectOption(lang);
+   await expect(page.locator(".status-pill")).toBeVisible();
+   expect(await page.locator(".status-pill").evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+ }
+});

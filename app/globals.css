@@ -147,4 +147,4 @@ th{font-size:10px;letter-spacing:.3px;text-transform:uppercase;background:#20262
 .scenario-switch,.decision-card,.coach-entry{background:#141f2a;border-color:#2b3b4e}
 .sidebar .nav-label{margin-block:12px 6px}
 .lab-note summary{cursor:pointer;color:#afbfce;margin-top:8px}
-@media(max-width:600px){.status-pill{max-width:none;white-space:normal;line-height:1.2;overflow:visible;text-align:center;padding:5px 6px;max-inline-size:88px}.crumb{overflow-wrap:anywhere;line-height:1.1}.topbar{padding:0 10px;gap:6px}.topbar>div{min-width:0}.topbar>div:last-child{flex-shrink:0}}
+@media(max-width:650px){.topbar .status-pill{max-width:none;white-space:normal;line-height:1.2;overflow:visible;text-align:center;padding:5px 6px;max-inline-size:88px}.crumb{overflow-wrap:anywhere;line-height:1.1}.topbar{padding:0 10px;gap:6px}.topbar>div{min-width:0}.topbar>div:last-child{flex-shrink:0}}
