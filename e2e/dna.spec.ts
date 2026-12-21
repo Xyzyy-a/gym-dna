@@ -88,3 +88,17 @@ test("status label remains fully readable at phone widths",async({page})=>{
   }
  }
 });
+test("long Polish action wraps with wide system fonts",async({page})=>{
+ await page.setViewportSize({width:320,height:844});
+ await page.goto("/");
+ await page.locator(".language-switch select").selectOption("pl");
+ await page.evaluate(()=>document.body.style.fontFamily='"DejaVu Sans",system-ui');
+ const action=page.locator(".decision-card button").first();
+ await expect(action).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ expect(await action.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+ await page.locator(".mobile-menu").click();
+ await page.locator(".sidebar .nav-button").nth(3).click();
+ await expect(page.locator(".coach-rec-grid")).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
