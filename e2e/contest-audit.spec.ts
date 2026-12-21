@@ -26,7 +26,7 @@ test("Polish simulation controls, result, isolation and mobile",async({page})=>{
  await expect(page.getByText("Wariant A miał wyższe zaobserwowane wyniki",{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  await page.getByRole("button",{name:"Otwórz menu"}).click();await page.getByRole("button",{name:"Pulpit",exact:true}).click();
- await expect(page.getByText("168",{exact:true})).toBeVisible();
+ await expect(page.getByText(String(demoData.workouts.length),{exact:true})).toBeVisible();
 });
 test("mock connected account hides simulation; loss of authorization clears its data",async({page})=>{
  await page.route("**/api/status",route=>route.fulfill({json:{configured:true,connected:true,username:"Synthetic test identity"}}));

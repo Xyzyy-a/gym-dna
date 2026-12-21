@@ -26,3 +26,16 @@ test("matrix header and cells follow target by predecessor orientation",async({p
  const axes=await cell.evaluate(el=>{const td=el.closest("td")!;const tr=td.parentElement!;return [tr.querySelector("th")!.textContent,td.closest("table")!.querySelectorAll("thead th")[(td as HTMLTableCellElement).cellIndex].textContent]});
  expect(text).toContain(axes[1]+" → "+axes[0]);
 });
+
+test("judge demo links to OAuth, shows calculated reference and evidence scale",async({page})=>{
+ await page.goto("/demo");
+ await expect(page.getByRole("link",{name:"Analyze my workouts"})).toHaveAttribute("href","/connect");
+ await expect(page.locator("footer")).toContainText("fictional showcase");
+ await expect(page.locator(".hero-card")).toContainText(/Typical variability.*control pairs/);
+ await page.getByRole("button",{name:"Explore evidence"}).click();
+ await expect(page.getByText("Log RPE",{exact:true})).toHaveCount(4);
+ await page.getByText("Evidence scale L1–L5",{exact:true}).click();
+ await expect(page.getByText(/L5 requires a second L4 test/)).toBeVisible();
+ await page.getByRole("link",{name:"Connect Hevy",exact:true}).click();
+ await expect(page).toHaveURL(/\/connect$/);
+});

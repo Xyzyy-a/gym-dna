@@ -23,7 +23,15 @@ export const rawDemoWorkouts=Array.from({length:56},(_,i)=>{
  };
  return [build("push",0,"bench","triceps","incline",bench,35,27.5),build("legs",19,"squat","rdl","legpress",squat,90,160),build("pull",39,"row","curl","pulldown",row,17.5,65)];
 }).flat();
-export const demoData=normalizeDataset(rawDemoWorkouts,rawDemoTemplates,true);
+// A separate synthetic mixed upper-body routine with a deliberately small order difference.
+// Interleaved records allow the same actual matching engine to populate a third bench column.
+const mixedDemoWorkouts=Array.from({length:24},(_,i)=>{
+ const slot=Math.floor(i*56/24),start=base+(slot*60+32)*hour,end=start+hour;
+ const b=i%4===1||i%4===2,order=b?["row","bench"]:["bench","row"];
+ const weight=100+Math.floor(i/8)*2.5+(i%6===4?2.5:0)-(b?0.5:0);
+ return {id:"demo-mixed-"+i,title:"Mixed upper • Synthetic",start_time:new Date(start).toISOString(),end_time:new Date(end).toISOString(),updated_at:new Date(end).toISOString(),exercises:order.map((id,k)=>ex(id,k,id==="bench"?weight:72.5,id==="bench"?5:8,8))};
+});
+export const demoData=normalizeDataset([...rawDemoWorkouts,...mixedDemoWorkouts],rawDemoTemplates,true);
 export const demoExperiment:Experiment={id:"demo-exp",targetId:"bench",factorId:"triceps",name:"Does triceps first affect my bench?",createdAt:rawDemoWorkouts[rawDemoWorkouts.length-12].start_time,sequence:["A","B","B","A","B","A","A","B"]};
 
 // A second entirely generated scenario: fixed order and no RPE.

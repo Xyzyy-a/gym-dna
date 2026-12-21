@@ -65,3 +65,24 @@ export function decide(
     return { ...e, decision: { choice: action, snapshot: v.snapshot } };
   throw new RangeError("Invalid decision");
 }
+
+/** L4: completed, direction-consistent prospective experiment with recorded effort.
+ * L5: same direction repeated in a distinct experiment with non-overlapping accepted sessions.
+ * Neither is a probability or causal proof. Historical findings keep their own L1–L3 label.
+ */
+export function experimentalLevel(e:Experiment,r:Result,others:readonly {e:Experiment;r:Result}[]=[]):1|4|5{
+ const qualifies=(x:Experiment,y:Result)=>{
+  const v=verdict(x,y);
+  return x.sequence.length>=8&&v.done&&v.prefer!==null&&y.pairs.length>=4&&y.pairs.every(p=>p.control.rpe!==null&&p.exposed.rpe!==null);
+ };
+ if(!qualifies(e,r))return 1;
+ const ids=new Set(r.accepted.map(o=>o.session.workoutId));
+ const dates=r.accepted.map(o=>Date.parse(o.session.date));
+ const first=Math.min(...dates),last=Math.max(...dates);
+ const repeated=others.some(({e:x,r:y})=>{
+  if(x.id===e.id||x.targetId!==e.targetId||x.factorId!==e.factorId||!qualifies(x,y)||verdict(x,y).prefer!==verdict(e,r).prefer||!y.accepted.every(o=>!ids.has(o.session.workoutId)))return false;
+  const times=y.accepted.map(o=>Date.parse(o.session.date));
+  return Math.max(...times)<first||Math.min(...times)>last;
+ });
+ return repeated?5:4;
+}

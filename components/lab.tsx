@@ -21,6 +21,7 @@ export function Decision({
   demo,
   save,
   busy,
+  evidenceLevel=1,
 }: {
   e: Experiment;
   r: R;
@@ -29,6 +30,7 @@ export function Decision({
   demo: boolean;
   save: (a: Action) => void;
   busy: boolean;
+  evidenceLevel?: 1|4|5;
 }) {
   const t = useWords(),
     v = verdict(e, r);
@@ -43,14 +45,15 @@ export function Decision({
       </p>
     );
   if(e.sequence.length===4) return <section className="lab-note" aria-live="polite">
-    <strong>{t("Four-session pilot completed","Pilotaż czterech sesji zakończony")}</strong>
+    <div className="eyebrow mb-2">L1 · {t("Exploratory result","Wynik wstępny")}</div><strong>{t("Four-session pilot completed","Pilotaż czterech sesji zakończony")}</strong>
     <p>{t("Preliminary B vs A","Wstępny wynik B względem A")} · {percent(r.pilotDelta)} · {r.pairs.length}/2 {t("pairs","par")}</p>
     <p>{r.pilotDelta===null?t("Not enough comparable pairs with recorded RPE. Keep your routine.","Brak dwóch porównywalnych par z zapisanym RPE. Zachowaj plan."):t("Two pairs are an initial signal, not a validated rule. Coach recommends checking four more suitable sessions.","Dwie pary to wstępny sygnał, nie potwierdzona reguła. Coach zaleca sprawdzenie czterech kolejnych odpowiednich sesji.")}</p>
-    {v.canExtend&&!demo&&<Button disabled={busy} onClick={()=>save("extend")}>{t("Continue for four sessions","Kontynuuj przez cztery sesje")}</Button>}
+    {r.pilotDelta!==null&&<p>{Math.abs(r.pilotDelta)<2?t("Small observed difference; keep your routine while testing further.","Mała zaobserwowana różnica; zachowaj plan podczas dalszego testowania."):t("Higher observed output: ","Wyższy zaobserwowany wynik: ")+(r.pilotDelta<0?target+" → "+factor:factor+" → "+target)}</p>}{v.canExtend&&!demo&&<Button disabled={busy} onClick={()=>save("extend")}>{t("Continue for four sessions","Kontynuuj przez cztery sesje")}</Button>}
     {r.pilotDelta!==null&&<ShareCard demo={demo} value={percent(r.pilotDelta)} title={target+" / "+factor} note={t("Preliminary · 2 pairs · B vs A","Wstępny · 2 pary · B vs A")}/>}
   </section>;
   return (
     <section className="lab-note">
+      <div className="eyebrow mb-2">L{evidenceLevel} · {evidenceLevel===5?t("Replicated personal test","Powtórzony test osobisty"):evidenceLevel===4?t("Completed personal test","Zakończony test osobisty"):t("Exploratory result","Wynik wstępny")}</div>
       <strong>
         {v.choice === "apply"
           ? t("Saved in My DNA", "Zapisano w Moim DNA")
@@ -417,12 +420,12 @@ export function Matrix({
                                 title + " → " + name + " · n=" + f.pairs.length
                               }
                               aria-label={
-                                title + " → " + name + " " + percent(f.delta)
+                                title + " → " + name + " " + percent(f.delta) + " · " + f.pairs.length + " " + t("pairs", "par")
                               }
                               onClick={() => open(f, days)}
                             >
                               {percent(f.delta)}
-                              <small>n={f.pairs.length}</small>
+                              <small>{f.pairs.length} {t("pairs","par")}</small>
                             </button>
                           ) : (
                             "—"
