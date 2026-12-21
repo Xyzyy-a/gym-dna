@@ -20,6 +20,7 @@ test("Polish sparse demo fits a narrow mobile viewport",async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 test("live sparse snapshot uses its own archive, with no synthetic scenario controls",async({page})=>{
+ await page.context().addCookies([{name:"dna_session",value:"mock-route-only",url:"http://127.0.0.1:3000"}]);
  await page.route("**/api/status",route=>route.fulfill({json:{configured:true,connected:true,username:"Test identity"}}));
  await page.route("**/api/data",route=>route.fulfill({json:{data:{...returnDemoData,synthetic:false,workouts:returnDemoData.workouts.map(w=>({...w,title:"Mock archive"}))},experiments:[],plans:[]}}));
  await page.goto("/");

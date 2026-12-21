@@ -16,6 +16,7 @@ test("evidence search cannot show stale findings",async({page})=>{
  await expect(page.getByText("Evidence log",{exact:true})).toHaveCount(0);
 });
 for(const n of [0,1,3])test("connected short history "+n,async({page})=>{
+ await page.context().addCookies([{name:"dna_session",value:"mock-route-only",url:"http://127.0.0.1:3000"}]);
  await page.route("**/api/status",route=>route.fulfill({json:{connected:true,configured:true}}));
  await page.route("**/api/data",route=>route.fulfill({json:{data:{...stableDemoData,synthetic:false,workouts:stableDemoData.workouts.slice(0,n)},experiments:[],plans:[]}}));
  await page.goto("/");await expect(page.getByText("HEVY CONNECTED",{exact:true})).toBeVisible();

@@ -24,6 +24,10 @@ For a preinstalled Chromium set CHROMIUM_PATH to its executable. Playwright star
 
 ## What to try (judges)
 
+**Public entry:** https://gym-dna.vercel.app/demo. The root redirects anonymous visitors on the server, before JavaScript executes. Signed-in users keep their live workspace; OAuth callback status remains visible. The demo never reads an account session or private history.
+
+**Release guard:** retain the current production commit as a rollback branch. Before merging any release, run the full CI suite including the anonymous no-JavaScript redirect, exact synthetic matrix, four-session pilot-to-Coach, eight-session scenarios, consent route and mobile tests. Verify the Vercel Preview and then the production /demo; never promote an older build or publish private training records. Use the same canonical URL in the submission and shared demo invitations.
+
 1. Open the dashboard and select **Bench Press**. Review the featured order observation and strength history. Switch between **Pattern demo**, **Fixed routine demo**, **Coach demo**, and **Return demo**. Research readiness shows coverage, RPE, and a descriptive progress comparison even when no order association is supported. Use Plan test from coverage to create a hypothesis. All examples are synthetic. History Bridge automatically searches earlier training records when recent evidence is thin or interrupted: select Return demo to see exact archived sets before a 91-day gap and the two recent sessions. The panel clearly separates historical comparisons from current trends.
 2. Select **Explore evidence**. Inspect the paired sessions and the separately held-out later observations.
 3. Open **Interference Map** and select a related exercise.

@@ -1,4 +1,5 @@
 "use client";
+import {ResponsiveContainer,ScatterChart,Scatter,XAxis,YAxis,Tooltip,CartesianGrid,ReferenceLine} from "recharts";
 import {History,ArrowRight,ShieldCheck} from "lucide-react";
 import {Card} from "./ui/card";
 import {Button} from "./ui/button";
@@ -23,6 +24,20 @@ export function HistoryBridgeCard({rows,id,workoutId,onAudit}:{rows:Session[];id
   </div>
   <div className="min-w-0 space-y-2"><p className="tiny muted">{label("Traceable reference records","Dokładne zapisy referencyjne")}</p>{r.reference.map(s=>row(s))}{r.reference.length>0&&<div className="bridge-gap" aria-label={label("Current record follows older references","Aktualny zapis po starszych referencjach")}/>} {row(r.current,true)}</div>
   </div>
+  {r.reference.length>0&&<div className="mt-4 min-w-0" role="group" aria-label={label("Historical e1RM timeline","Oś historycznych szacunków 1RM")}>
+    <h3 className="text-sm font-semibold">{label("Historical e1RM timeline","Oś historycznych szacunków 1RM")}</h3>
+    <p className="tiny muted mt-1">{label("Each point is one recorded set. Horizontal spacing is actual elapsed time.","Każdy punkt oznacza zapisaną serię. Odstępy odpowiadają rzeczywistemu upływowi czasu.")}</p>
+    <div style={{height:190,width:"100%"}}><ResponsiveContainer width="100%" height="100%"><ScatterChart margin={{left:0,right:16,top:15,bottom:0}}>
+      <CartesianGrid stroke="#34404b" strokeDasharray="3 4"/>
+      <XAxis type="number" dataKey="time" domain={["dataMin","dataMax"]} tickFormatter={v=>new Intl.DateTimeFormat(pl?"pl-PL":"en-GB",{day:"numeric",month:"short",timeZone:"UTC"}).format(v)} tick={{fill:"#a4b2bf",fontSize:10}} minTickGap={30}/>
+      <YAxis type="number" dataKey="score" unit=" kg" domain={["auto","auto"]} tick={{fill:"#a4b2bf",fontSize:10}} width={62}/>
+      <Tooltip content={({active,payload})=>active&&payload?.length?<div className="lab-note"><strong>{date(new Date(payload[0].payload.time).toISOString())}</strong><p>{payload[0].payload.score.toFixed(1)} kg e1RM</p></div>:null}/>
+      {r.median!==null&&<ReferenceLine y={r.median} stroke="#6887ff" strokeDasharray="4 4"/>}
+      <Scatter name={label("Earlier records","Starsze zapisy")} data={r.reference.map(s=>({time:Date.parse(s.date),score:s.score}))} fill="#84939e" isAnimationActive={false}/>
+      <Scatter name={label("Selected set","Wybrana seria")} data={[{time:Date.parse(r.current.date),score:r.current.score}]} fill="#62e6b1" isAnimationActive={false}/>
+    </ScatterChart></ResponsiveContainer></div>
+    <p className="tiny muted"><span className="mr-3">● {label("Earlier records","Starsze zapisy")}</span><span className="green mr-3">● {label("Selected set","Wybrana seria")}</span>{r.median!==null&&<span style={{color:"#a1b5ff"}}>– – {label("Earlier median","Wcześniejsza mediana")}</span>}</p>
+  </div>}
   <div className="notice mt-4"><ShieldCheck size={15} className="inline mr-2"/>{r.kind==="context_changed"?label("The context or effort changed. Showing previous logs without calculating a difference.","Kontekst lub wysiłek się zmieniły. Pokazujemy poprzednie zapisy bez wyliczania różnicy."):r.kind==="first"?label("This is a new baseline. Your next usual logged sessions will automatically extend the history.","To punkt wyjścia. Kolejne zwykłe sesje automatycznie rozbudują historię."):r.kind==="near"?label("Similar exercise context, ±1 rep and RPE. This is a loose historical reference; changes in effort or goals are possible.","Zbliżony kontekst, ±1 powtórzenie i RPE. To orientacyjna referencja historyczna; wysiłek i cel mogły się zmienić."):label("Same exercise, set type, order, exercise mix, rep count and recorded RPE. Old results are not a current strength prediction.","To samo ćwiczenie, typ serii, kolejność, zestaw ruchów, powtórzenia i zapisane RPE. Starsze wyniki nie przewidują aktualnej siły.")} {r.missingRpe&&label("RPE is missing; effort is unknown.","Brakuje RPE; rzeczywisty wysiłek jest nieznany.")}</div>
   <p className="tiny muted mt-3">{label("Next step: log your usual sessions consistently. Do not try to match old weights solely because of this comparison. Historical differences do not establish stagnation, physiological recovery or a causal effect.","Następny krok: regularnie zapisuj swoje zwykłe sesje. Nie próbuj odtwarzać starych ciężarów tylko na podstawie porównania. Różnice historyczne nie dowodzą stagnacji, regeneracji ani związku przyczynowego.")}</p>
   {onAudit&&<Button size="sm" variant="outline" className="mt-3" onClick={()=>onAudit(r.current.workoutId)}>{label("Inspect this workout","Sprawdź ten trening")}<ArrowRight size={14}/></Button>}

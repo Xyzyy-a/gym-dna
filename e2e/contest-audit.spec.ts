@@ -3,6 +3,8 @@ import {demoData} from "../lib/demo";
 test("judge can run a new experiment start to finish, including no effect and incompatible sessions",async({page})=>{
  await page.goto("/");
  await page.getByRole("button",{name:"Design a two-variant test",exact:true}).click();
+ await expect(page.getByLabel("Protocol length")).toHaveValue("4");
+ await page.getByLabel("Protocol length").selectOption("8");
  await page.getByRole("textbox",{name:"Hypothesis name"}).fill("Judge rehearsal");
  await page.getByRole("button",{name:"Save experiment"}).click();
  const card=page.locator(".panel").filter({has:page.getByRole("heading",{name:"Judge rehearsal",exact:true})});
@@ -20,6 +22,8 @@ test("Polish simulation controls, result, isolation and mobile",async({page})=>{
  await page.setViewportSize({width:320,height:844});await page.goto("/");
  await page.getByRole("combobox",{name:"Language",exact:true}).selectOption("pl");
  await page.getByRole("button",{name:"Zaplanuj test dwóch wariantów",exact:true}).click();
+ await expect(page.getByLabel("Liczba sesji")).toHaveValue("4");
+ await page.getByLabel("Liczba sesji").selectOption("8");
  await page.getByRole("button",{name:"Zapisz eksperyment",exact:true}).click();
  const card=page.locator(".panel").filter({has:page.getByText("0/8 sesji",{exact:true})});
  await card.getByRole("button",{name:"Symuluj wszystkie osiem",exact:true}).click();
@@ -29,6 +33,7 @@ test("Polish simulation controls, result, isolation and mobile",async({page})=>{
  await expect(page.getByText(String(demoData.workouts.length),{exact:true})).toBeVisible();
 });
 test("mock connected account hides simulation; loss of authorization clears its data",async({page})=>{
+ await page.context().addCookies([{name:"dna_session",value:"mock-route-only",url:"http://127.0.0.1:3000"}]);
  await page.route("**/api/status",route=>route.fulfill({json:{configured:true,connected:true,username:"Synthetic test identity"}}));
  const mockLive={...demoData,synthetic:false,workouts:demoData.workouts.map(w=>({...w,title:"Mock private workout"}))};
  let calls=0;

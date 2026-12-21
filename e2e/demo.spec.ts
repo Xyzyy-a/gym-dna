@@ -18,8 +18,7 @@ test("dashboard, maps, evidence and experiments",async({page})=>{
  await page.getByRole("button",{name:"Recovery Patterns",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Recovery patterns"})).toBeVisible();
  await page.getByRole("button",{name:"Settings",exact:true}).click();
- await expect(page.getByText("Developer setup required")).toBeVisible();
- await expect(page.getByText("OAuth is not configured in this deployment.",{exact:false})).toBeVisible();
+ await expect(page.getByRole("link",{name:"Connect with Hevy"})).toHaveAttribute("href","/connect");
  await page.getByRole("link",{name:"Privacy notice"}).click();
  await expect(page.getByRole("heading",{name:"Privacy notice"})).toBeVisible();
 });
