@@ -1,4 +1,5 @@
 import {Pool,type PoolClient} from "pg";
+import {CONSENT_VERSION} from "@/lib/consent";
 import {decrypt,encrypt,hashSession,randomToken} from "./security";
 import {exchange,hevyGet,HevyError,type Grant,type Tokens} from "./hevy";
 import type {Experiment} from "@/lib/types";
@@ -18,7 +19,7 @@ export async function connect(grant:Grant){
  if(!grant.userId||grant.userId.length>200)throw Error("Missing Hevy identity");
  const uid=grant.userId,secret=randomToken(),version=randomToken();
  await transaction(async c=>{
-  await c.query("insert into dna_connections (hevy_user_id,username,token_ciphertext,token_version) values ($1,$2,$3,$4) on conflict (hevy_user_id) do update set username=excluded.username,token_ciphertext=excluded.token_ciphertext,token_version=excluded.token_version,touched_at=now()",[uid,(grant.username??"Hevy user").slice(0,200),encrypt({access:grant.access,refresh:grant.refresh,expiresAt:grant.expiresAt},tokenContext(uid)),version]);
+  await c.query("insert into dna_connections (hevy_user_id,username,token_ciphertext,token_version,consent_version,consented_at) values ($1,$2,$3,$4,$5,now()) on conflict (hevy_user_id) do update set username=excluded.username,token_ciphertext=excluded.token_ciphertext,token_version=excluded.token_version,consent_version=excluded.consent_version,consented_at=excluded.consented_at,touched_at=now()",[uid,(grant.username??"Hevy user").slice(0,200),encrypt({access:grant.access,refresh:grant.refresh,expiresAt:grant.expiresAt},tokenContext(uid)),version,CONSENT_VERSION]);
   await c.query("delete from dna_sessions where hevy_user_id=$1 and expires_at<=now()",[uid]);
   await c.query("insert into dna_sessions (session_hash,hevy_user_id,expires_at) values ($1,$2,now()+interval '30 days')",[hashSession(secret),uid]);
  });

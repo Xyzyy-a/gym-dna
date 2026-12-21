@@ -22,3 +22,8 @@ alter table public.dna_connections add column if not exists last_ai_request_at t
 
 -- User-authored Plan Lab drafts, encrypted with account-bound associated data.
 alter table public.dna_connections add column if not exists plans_ciphertext text;
+
+-- Record the version and successful OAuth completion time for the account's consent.
+-- The receipt is deleted together with the connection when consent is withdrawn.
+alter table public.dna_connections add column if not exists consent_version text;
+alter table public.dna_connections add column if not exists consented_at timestamptz;

@@ -1,5 +1,6 @@
 import {afterAll,afterEach,beforeAll,beforeEach,describe,expect,it,vi} from "vitest";
 import {generatePlan,defaultSettings} from "../lib/planner";
+import {CONSENT_VERSION} from "../lib/consent";
 import {readFileSync} from "node:fs";
 import {AuthError,authorized,changeExperiments,connect,db,disconnect,identity,readExperiments,reserveAiRequest,readPlans,changePlans} from "../lib/server/store";
 const enabled=Boolean(process.env.TEST_DATABASE_URL&&process.env.TEST_DATABASE_DISPOSABLE==="1");
@@ -16,6 +17,14 @@ describe.skipIf(!enabled)("Postgres integration (disposable database only)",()=>
  afterAll(async()=>{await db().query("drop table if exists dna_sessions; drop table if exists dna_connections;");await db().end();});
  const grant=(id:string,expired=false)=>({userId:id,username:id,access:`access-${id}`,refresh:`refresh-${id}`,expiresAt:Date.now()+(expired?-1:3600000)});
  const fakeCount=()=>new Response(JSON.stringify({workout_count:0}),{status:200});
+ it("records the consent receipt and erases it on withdrawal",async()=>{
+  const session=await connect(grant("consent-user"));
+  const r=await db().query("select consent_version,consented_at from dna_connections where hevy_user_id='consent-user'");
+  expect(r.rows[0].consent_version).toBe(CONSENT_VERSION);
+  expect(r.rows[0].consented_at).toBeInstanceOf(Date);
+  await disconnect(session);
+  expect((await db().query("select 1 from dna_connections where hevy_user_id='consent-user'")).rowCount).toBe(0);
+ });
  it("isolates experiments and removes only the disconnected account",async()=>{
   vi.stubGlobal("fetch",vi.fn(async()=>fakeCount()));
   const a=await connect(grant("alice")),a2=await connect(grant("alice")),b=await connect(grant("bob"));
