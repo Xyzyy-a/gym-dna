@@ -146,14 +146,17 @@ export function coverage(ss:Session[],data:Dataset){
  return {total:ss.length,orderEligible:ordered.length,first:ordered.filter(s=>s.position===1).length,positions:new Set(ordered.map(s=>s.position)).size,rpeLogged:ss.filter(s=>s.rpe!==null).length,rows,early,recent,progression,windowCount:count};
 }
 
-/** Descriptive same-condition variation: disjoint, chronological comparison pairs. */
+/** Same-condition variation: disjoint, chronological comparison pairs, exact reps and RPE. */
 export function typicalVariation(f:Finding){
- const controls=f.pairs.map(p=>p.control).sort((a,b)=>a.date.localeCompare(b.date)||a.workoutId.localeCompare(b.workoutId));
- const changes:number[]=[];
- for(let i=0;i+1<controls.length;i+=2){
-  const a=controls[i],b=controls[i+1];
-  if(a.rpe===null||b.rpe===null||a.reps!==b.reps||a.rpe!==b.rpe||mismatch(a,b,"spacing",""))continue;
-  changes.push(100*Math.abs(b.score/a.score-1));
+ const controls=[...new Map(f.pairs.map(p=>[p.control.workoutId,p.control])).values()].sort((a,b)=>a.date.localeCompare(b.date)||a.workoutId.localeCompare(b.workoutId));
+ const changes:number[]=[],used=new Set<string>();
+ for(let i=0;i<controls.length;i++){
+  const a=controls[i];if(used.has(a.workoutId)||a.rpe===null)continue;
+  for(let j=i+1;j<controls.length;j++){
+   const b=controls[j];if(age(a,b)>42)break;
+   if(used.has(b.workoutId)||b.rpe===null||a.reps!==b.reps||a.rpe!==b.rpe||mismatch(a,b,"spacing","")||a.before.some(id=>a.otherSetCounts[id]!==b.otherSetCounts[id]))continue;
+   changes.push(100*Math.abs(b.score/a.score-1));used.add(a.workoutId);used.add(b.workoutId);break;
+  }
  }
  return {count:changes.length,value:changes.length>=4?median(changes):null};
 }
