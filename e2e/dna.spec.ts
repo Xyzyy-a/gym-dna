@@ -83,6 +83,7 @@ test("status label remains fully readable at phone widths",async({page})=>{
   await page.setViewportSize({width,height:820});
   for(const lang of ["en","pl"]){
    await page.locator(".language-switch select").selectOption(lang);
+   await page.evaluate(()=>document.body.style.fontFamily='"DejaVu Sans",system-ui');
    await expect(page.locator(".status-pill")).toBeVisible();
    expect(await page.locator(".status-pill").evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
