@@ -23,16 +23,40 @@ export const rawDemoWorkouts=Array.from({length:56},(_,i)=>{
  };
  return [build("push",0,"bench","triceps","incline",bench,35,27.5),build("legs",19,"squat","rdl","legpress",squat,90,160),build("pull",39,"row","curl","pulldown",row,17.5,65)];
 }).flat();
-// A separate synthetic mixed upper-body routine with a deliberately small order difference.
-// Interleaved records allow the same actual matching engine to populate a third bench column.
-const mixedDemoWorkouts=Array.from({length:24},(_,i)=>{
- const slot=Math.floor(i*56/24),start=base+(slot*60+32)*hour,end=start+hour;
- const b=i%4===1||i%4===2,order=b?["row","bench"]:["bench","row"];
- const weight=100+Math.floor(i/8)*2.5+(i%6===4?2.5:0)-(b?0.5:0);
- return {id:"demo-mixed-"+i,title:"Mixed upper • Synthetic",start_time:new Date(start).toISOString(),end_time:new Date(end).toISOString(),updated_at:new Date(end).toISOString(),exercises:order.map((id,k)=>ex(id,k,id==="bench"?weight:72.5,id==="bench"?5:8,8))};
-});
-export const demoData=normalizeDataset([...rawDemoWorkouts,...mixedDemoWorkouts],rawDemoTemplates,true);
-export const demoExperiment:Experiment={id:"demo-exp",targetId:"bench",factorId:"triceps",name:"Does triceps first affect my bench?",createdAt:rawDemoWorkouts[rawDemoWorkouts.length-12].start_time,sequence:["A","B","B","A","B","A","A","B"]};
+// Explicitly synthetic judging scenario. Three independent exercise mixes are
+// designed to teach different outcomes (negative, small positive, near zero).
+// These are raw generated sets, never overwritten Finding objects or user results.
+// 69 of 93 Bench sessions fall in the main chronological sample, including a seed and 34 pairs.
+const mainFactors=["incline","triceps","incline","row","incline","triceps","incline","row","incline","triceps","incline","row","incline","triceps","incline","row","incline","triceps","incline","row","incline","triceps","incline","row","incline","triceps","incline","incline","triceps","incline","incline","incline","incline","incline"];
+const holdoutFactors=["incline","triceps","incline","row","incline","triceps","incline","incline","incline","triceps","triceps"];
+const judgeStart=Date.UTC(2026,5,15,17);
+const judgeWorkouts:typeof rawDemoWorkouts=[];
+const counts:Record<string,number>={};
+function pushJudge(factor:string,weight:number,variant:"A"|"B",reps=5){
+ const i=judgeWorkouts.length,start=judgeStart+i*48*hour,end=start+hour;
+ const order=factor==="solo"?["bench"]:factor==="triceps"?["incline",...(variant==="B"?["triceps","bench"]:["bench","triceps"])]:variant==="B"?[factor,"bench"]:["bench",factor];
+ judgeWorkouts.push({id:"judge-bench-"+i,title:"Synthetic upper · "+factor,start_time:new Date(start).toISOString(),end_time:new Date(end).toISOString(),updated_at:new Date(end).toISOString(),exercises:order.map((id,k)=>ex(id,k,id==="bench"?weight:id==="row"?72.5:id==="incline"?27.5:35,id==="bench"?reps:8,8))});
+}
+function pairJudge(factor:string){
+ const n=counts[factor]??0;counts[factor]=n+1;
+ const control=100+(n%4)*2.5;
+ const delta=factor==="incline"?-.048:factor==="triceps"?.012:-.005;
+ const exposed=Math.round(control*(1+delta)*100)/100;
+ // Alternate AB/BA to avoid making one variant always later.
+ const reps=4+2*(n%3);
+ if(n%2===0){pushJudge(factor,control,"A",reps);pushJudge(factor,exposed,"B",reps);}
+ else{pushJudge(factor,exposed,"B",reps);pushJudge(factor,control,"A",reps);}
+}
+pushJudge("solo",100,"A"); // seed previous-workout gap, not an order observation
+mainFactors.forEach(pairJudge);
+pushJudge("solo",105,"A");
+holdoutFactors.slice(0,-2).forEach(pairJudge);
+pushJudge("solo",105,"A");
+const experimentStart=judgeWorkouts.length;
+pushJudge("triceps",110,"A");pushJudge("triceps",111.32,"B");
+pushJudge("triceps",111.32,"B");pushJudge("triceps",110,"A");
+export const demoData=normalizeDataset([...rawDemoWorkouts.filter(w=>!w.id.startsWith("demo-push")), ...judgeWorkouts],rawDemoTemplates,true);
+export const demoExperiment:Experiment={id:"demo-exp",targetId:"bench",factorId:"triceps",name:"Does triceps first affect my bench?",createdAt:judgeWorkouts[experimentStart].start_time,sequence:["A","B","B","A","B","A","A","B"]};
 
 // A second entirely generated scenario: fixed order and no RPE.
 // Deliberately different from any real person's training history.

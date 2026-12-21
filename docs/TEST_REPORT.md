@@ -24,3 +24,6 @@
 Actual screenshots in docs/screenshots show only synthetic data. Coverage is broad but not an exhaustive proof of all real-world scenarios.
 
 Not yet verified: real Hevy credentials, live authorization and scope approval, actual API response variations, deployed Vercel/Supabase infrastructure, integration review, full security/privacy audit, true external OpenAI request with verified ZDR/model/approval, contest submission. A local database test and mocked model do not constitute external approval or live deployment. External AI remains disabled until conditions in COACH.md are satisfied.
+
+## Canonical judge release update
+The production OAuth flow has previously been verified with the project owner's real Hevy session; the app's public demo is deliberately isolated from that session. The current release adds explicit guest routing to /demo and a consent entry point for real data. The automated test confirms configured guests reach /demo without requesting /api/data, and a cancelled OAuth callback still presents its error. The requested three synthetic matrix values are checked against the actual matching engine. Separate-account OAuth acceptance, Hevy review status, formal security/privacy audit and actual competition submission remain to be independently confirmed. Do not claim those are complete.

@@ -39,3 +39,22 @@ test("judge demo links to OAuth, shows calculated reference and evidence scale",
  await page.getByRole("link",{name:"Connect Hevy",exact:true}).click();
  await expect(page).toHaveURL(/\/connect$/);
 });
+
+test("configured guest landing routes to canonical judge demo and never imports account data",async({page})=>{
+ let dataCalls=0;
+ await page.route("**/api/status",route=>route.fulfill({json:{configured:true,connected:false}}));
+ await page.route("**/api/data",route=>{dataCalls++;return route.fulfill({status:401,json:{error:"Not connected"}})});
+ await page.goto("/");
+ await expect(page).toHaveURL(/\/demo$/);
+ await expect(page.getByRole("link",{name:"Analyze my workouts"})).toBeVisible();
+ await expect(page.locator(".matrix")).toContainText("-4.8%");
+ await expect(page.locator(".matrix")).toContainText("+1.2%");
+ await expect(page.locator(".matrix")).toContainText("-0.5%");
+ expect(dataCalls).toBe(0);
+});
+test("OAuth cancellation stays visible instead of redirecting away",async({page})=>{
+ await page.route("**/api/status",route=>route.fulfill({json:{configured:true,connected:false}}));
+ await page.goto("/?connection=cancelled");
+ await expect(page.getByRole("alert").filter({hasText:"Hevy authorization was cancelled"})).toBeVisible();
+ await expect(page.getByRole("link",{name:"Open judge demo"})).toBeVisible();
+});
