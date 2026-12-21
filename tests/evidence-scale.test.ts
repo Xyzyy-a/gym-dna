@@ -6,7 +6,7 @@ import {simulatedExperimentSessions as sim} from "../lib/experiment-demo";
 const e=demoExperiment;
 it("demo matrix has three computed bench comparisons and a measured same-condition reference",()=>{
  const fs=analyze(demoData).findings.filter(f=>f.targetId==="bench"&&f.kind==="order");
- for(const id of ["incline","triceps","row"]){const f=fs.find(x=>x.factorId===id)!;expect(f.pairs.length).toBeGreaterThanOrEqual(6);expect(f.delta).not.toBeNull();}
+ for(const [id,n,delta] of [["incline",20,-4.8],["triceps",8,1.2],["row",6,-0.5]] as const){const f=fs.find(x=>x.factorId===id)!;expect(f.pairs.length).toBe(n);expect(f.delta).toBeCloseTo(delta,1);}
  const v=typicalVariation(fs.find(f=>f.factorId==="incline")!);
  expect(v.count).toBeGreaterThanOrEqual(4);expect(v.value).not.toBeNull();
 });
