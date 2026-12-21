@@ -1,0 +1,28 @@
+import {test,expect} from "@playwright/test";
+test("four-session journey from evidence to coach and private sharing",async({page})=>{
+ await page.goto("/demo");
+ await expect(page.locator("footer .status-pill")).toHaveText("SYNTHETIC DEMO");
+ await expect(page.locator(".topbar .status-pill")).toHaveCount(0);
+ await page.getByRole("button",{name:"Explore evidence"}).click();
+ await page.getByRole("button",{name:"Start 4-session pilot"}).click();
+ await page.getByRole("button",{name:"Save experiment"}).click();
+ await page.getByRole("button",{name:"Simulate all four"}).click();
+ await expect(page.getByText("Four-session pilot completed")).toBeVisible();
+ await expect(page.getByText(/Preliminary B vs A/)).toContainText("-5.0%");
+ await page.getByRole("button",{name:"DNA Coach",exact:true}).click();
+ await expect(page.getByText(/Updated recommendation after test/)).toBeVisible();
+ await page.getByRole("button",{name:"Community",exact:true}).click();
+ const fields=page.getByLabel("Usual sessions / week");
+ await fields.nth(0).fill("3");await fields.nth(1).fill("5");
+ await expect(page.getByText("Difference in weekly sessions: 2")).toBeVisible();
+ await page.getByRole("button",{name:"Clear comparison"}).click();
+ await expect(page.getByText("Difference in weekly sessions: 2")).toHaveCount(0);
+});
+test("matrix header and cells follow target by predecessor orientation",async({page})=>{
+ await page.goto("/demo");
+ await page.getByRole("button",{name:"Interference Map",exact:true}).click();
+ const cell=page.locator(".matrix tbody button").first();
+ const text=await cell.getAttribute("title");
+ const axes=await cell.evaluate(el=>{const td=el.closest("td")!;const tr=td.parentElement!;return [tr.querySelector("th")!.textContent,td.closest("table")!.querySelectorAll("thead th")[(td as HTMLTableCellElement).cellIndex].textContent]});
+ expect(text).toContain(axes[1]+" → "+axes[0]);
+});

@@ -112,7 +112,7 @@ export function autopsy(id:string,targetId:string,ss:Session[]){
 export function experimentResults(exp:Experiment,ss:Session[]){
  const relevant=[...new Map(ss.filter(s=>s.exerciseId===exp.targetId&&s.orderKnown&&!s.superset&&Date.parse(s.date)>=Date.parse(exp.createdAt)).sort((a,b)=>a.date.localeCompare(b.date)||a.workoutId.localeCompare(b.workoutId)).map(s=>[s.workoutId,s])).values()];
  const observed=relevant.flatMap<{variant:"A"|"B";session:Session}>(s=>s.after.includes(exp.factorId)&&!s.before.includes(exp.factorId)?[{variant:"A" as const,session:s}]:s.before.includes(exp.factorId)&&!s.after.includes(exp.factorId)?[{variant:"B" as const,session:s}]:[]);
- const accepted:typeof observed=[];let i=0;for(const o of observed){if(i>=8&&exp.extensionAt&&Date.parse(o.session.date)<Date.parse(exp.extensionAt))continue;if(i<exp.sequence.length&&o.variant===exp.sequence[i]){accepted.push(o);i++;}}
+ const accepted:typeof observed=[];let i=0;for(const o of observed){if(i>=(exp.extensionFrom??8)&&exp.extensionAt&&Date.parse(o.session.date)<Date.parse(exp.extensionAt))continue;if(i<exp.sequence.length&&o.variant===exp.sequence[i]){accepted.push(o);i++;}}
  const pairs=matchPairs(accepted.filter(o=>o.variant==="B").map(o=>o.session),accepted.filter(o=>o.variant==="A").map(o=>o.session),"order",exp.factorId);
  const paired=new Set(pairs.flatMap(p=>[p.control.workoutId,p.exposed.workoutId]));
  const unmatched=accepted.filter(o=>!paired.has(o.session.workoutId)).map(o=>{
@@ -121,7 +121,9 @@ export function experimentResults(exp:Experiment,ss:Session[]){
  const reason=!others.length?"Waiting for opposite variant":compatible?"Compatible session already paired":mismatch(o.session,others[0].session,"order",exp.factorId)!;
  return {...o,reason};
  });
- return {accepted,observed,pairs,unmatched,delta:accepted.length===exp.sequence.length&&pairs.length>=4?median(pairs.map(p=>p.delta)):null};
+ const pilotPairs=pairs.filter(p=>p.control.rpe!==null&&p.exposed.rpe!==null);
+ const pilotDelta=exp.sequence.length===4&&accepted.length===4&&pilotPairs.length===2?median(pilotPairs.map(p=>p.delta)):null;
+ return {accepted,observed,pairs,unmatched,pilotDelta,delta:accepted.length===exp.sequence.length&&pairs.length>=4?median(pairs.map(p=>p.delta)):null};
 }
 export function eligibleWorkoutList(data:Dataset,ss:Session[]):Workout[]{const ids=new Set(ss.map(s=>s.workoutId));return data.workouts.filter(w=>ids.has(w.id)).reverse();}
 
@@ -142,4 +144,16 @@ export function coverage(ss:Session[],data:Dataset){
  const recent=count>=3?median(sorted.slice(-count).map(s=>s.score)):null;
  const progression=early!==null&&recent!==null?100*(recent/early-1):null;
  return {total:ss.length,orderEligible:ordered.length,first:ordered.filter(s=>s.position===1).length,positions:new Set(ordered.map(s=>s.position)).size,rpeLogged:ss.filter(s=>s.rpe!==null).length,rows,early,recent,progression,windowCount:count};
+}
+
+/** Descriptive same-condition variation: disjoint, chronological comparison pairs. */
+export function typicalVariation(f:Finding){
+ const controls=f.pairs.map(p=>p.control).sort((a,b)=>a.date.localeCompare(b.date)||a.workoutId.localeCompare(b.workoutId));
+ const changes:number[]=[];
+ for(let i=0;i+1<controls.length;i+=2){
+  const a=controls[i],b=controls[i+1];
+  if(a.rpe===null||b.rpe===null||a.reps!==b.reps||a.rpe!==b.rpe||mismatch(a,b,"spacing",""))continue;
+  changes.push(100*Math.abs(b.score/a.score-1));
+ }
+ return {count:changes.length,value:changes.length>=4?median(changes):null};
 }

@@ -94,6 +94,11 @@ export function coachReport(data:Dataset,analysis:ReturnType<typeof analyze>,exp
  }
  for(const e of experiments){const r=experimentResults(e,analysis.sessions);const t=data.templates.find(x=>x.id===e.targetId)?.title??"Target movement";
   const decision=verdict(e,r);
+  if(e.sequence.length===4){
+   if(decision.done){const existing=recommendations.findIndex(item=>item.id==="order:order:"+e.targetId+":"+e.factorId);if(existing>=0)recommendations.splice(existing,1);}
+   add({id:"experiment:"+e.id,topic:"experiments",title:"Review experiment: "+t,evidence:`${r.accepted.length}/4 · ${r.pairs.length}/2 · B vs A ${percent(r.pilotDelta)}`,action:decision.done?(r.pilotDelta===null?"Review the recorded context; do not add workouts just to finish the test.":"Check four more suitable sessions before changing your training rule."):"Return after four suitable sessions with recorded RPE.",limitation:"Two pairs are preliminary; no training rule is established.",level:"observe",targetId:e.targetId});
+   continue;
+  }
   if(decision.choice){
    const existing=recommendations.findIndex(item=>item.id==="order:order:"+e.targetId+":"+e.factorId);
    if(existing>=0)recommendations.splice(existing,1);

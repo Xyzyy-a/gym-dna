@@ -42,6 +42,13 @@ export function Decision({
           : factor + " → " + target}
       </p>
     );
+  if(e.sequence.length===4) return <section className="lab-note" aria-live="polite">
+    <strong>{t("Four-session pilot completed","Pilotaż czterech sesji zakończony")}</strong>
+    <p>{t("Preliminary B vs A","Wstępny wynik B względem A")} · {percent(r.pilotDelta)} · {r.pairs.length}/2 {t("pairs","par")}</p>
+    <p>{r.pilotDelta===null?t("Not enough comparable pairs with recorded RPE. Keep your routine.","Brak dwóch porównywalnych par z zapisanym RPE. Zachowaj plan."):t("Two pairs are an initial signal, not a validated rule. Coach recommends checking four more suitable sessions.","Dwie pary to wstępny sygnał, nie potwierdzona reguła. Coach zaleca sprawdzenie czterech kolejnych odpowiednich sesji.")}</p>
+    {v.canExtend&&!demo&&<Button disabled={busy} onClick={()=>save("extend")}>{t("Continue for four sessions","Kontynuuj przez cztery sesje")}</Button>}
+    {r.pilotDelta!==null&&<ShareCard demo={demo} value={percent(r.pilotDelta)} title={target+" / "+factor} note={t("Preliminary · 2 pairs · B vs A","Wstępny · 2 pary · B vs A")}/>}
+  </section>;
   return (
     <section className="lab-note">
       <strong>
@@ -320,8 +327,8 @@ export function Matrix({
           (filter === "strong" ? level(f) === 3 : f.delta !== null)),
     );
   }, [days, data, findings, filter]);
-  const cols = new Map(rows.map((f) => [f.targetId, f.target])),
-    names = new Map(rows.map((f) => [f.factorId, f.factor]));
+  const cols = new Map(rows.map((f) => [f.factorId, f.factor])),
+    names = new Map(rows.map((f) => [f.targetId, f.target]));
   const lookup = new Map(
     rows.map((f) => [JSON.stringify([f.targetId, f.factorId]), f]),
   );
@@ -363,8 +370,8 @@ export function Matrix({
       </div>
       <p className="lead my-3">
         {t(
-          "Row first → column measured. Select a value for evidence. Dashes mean no reported estimate. Dotted lines indicate weaker evidence. Order is not causation.",
-          "Wiersz pierwszy → kolumna mierzona. Wybierz wartość, aby zobaczyć dowody. Kreska oznacza brak oszacowania. Linia przerywana oznacza słabsze dowody. Kolejność nie dowodzi przyczyny.",
+          "Rows = measured target; columns = preceding exercise. Select a value for evidence. Dashes mean no reported estimate. Dotted lines indicate weaker evidence. Order is not causation.",
+          "Wiersze = ćwiczenie docelowe; kolumny = ćwiczenie poprzedzające. Wybierz wartość, aby zobaczyć dowody. Kreska oznacza brak oszacowania. Linia przerywana oznacza słabsze dowody. Kolejność nie dowodzi przyczyny.",
         )}
       </p>
       {!rows.length ? (
@@ -380,9 +387,9 @@ export function Matrix({
             <table>
               <thead>
                 <tr>
-                  <th>↓ / →</th>
+                  <th>{t("Target ↓ / Before →", "Cel ↓ / Przed →")}</th>
                   {[...cols].map(([key, name]) => (
-                    <th key={key}>{name}</th>
+                    <th scope="col" key={key}>{name}</th>
                   ))}
                 </tr>
               </thead>
@@ -391,7 +398,7 @@ export function Matrix({
                   <tr key={k}>
                     <th scope="row">{name}</th>
                     {[...cols].map(([key, title]) => {
-                      const f = lookup.get(JSON.stringify([key, k]));
+                      const f = lookup.get(JSON.stringify([k, key]));
                       return (
                         <td key={key}>
                           {f ? (
@@ -407,10 +414,10 @@ export function Matrix({
                                       : "18"),
                               }}
                               title={
-                                name + " → " + title + " · n=" + f.pairs.length
+                                title + " → " + name + " · n=" + f.pairs.length
                               }
                               aria-label={
-                                name + " → " + title + " " + percent(f.delta)
+                                title + " → " + name + " " + percent(f.delta)
                               }
                               onClick={() => open(f, days)}
                             >
@@ -474,6 +481,15 @@ export function Matrix({
     </Card>
   );
 }
+function FriendComparison(){
+ const t=useWords();
+ const [mine,setMine]=useState(""),[friend,setFriend]=useState(""),[mineGoal,setMineGoal]=useState("strength"),[friendGoal,setFriendGoal]=useState("strength");
+ const valid=(x:string)=>x.trim()!==""&&Number.isInteger(Number(x))&&Number(x)>=0&&Number(x)<=21;
+ const goal=(v:string)=>v==="strength"?t("Strength","Siła"):v==="muscle"?t("Muscle growth","Budowa mięśni"):t("General fitness","Sprawność");
+ return <Card><h2>{t("Compare with a friend","Porównaj ze znajomym")}</h2><p className="lead my-3">{t("Compare your self-reported training style, not strength rankings. Enter only values you both agree to share; nothing is imported from Hevy or saved.","Porównajcie deklarowany styl treningu, nie ranking siły. Wpiszcie wyłącznie informacje, które oboje chcecie udostępnić; nic nie jest pobierane z Hevy ani zapisywane.")}</p><div className="grid sm:grid-cols-2 gap-3">
+ {([{title:t("You","Ty"),value:mine,set:setMine,g:mineGoal,sg:setMineGoal},{title:t("Friend","Znajomy"),value:friend,set:setFriend,g:friendGoal,sg:setFriendGoal}]).map(x=><div key={x.title} className="lab-note"><strong>{x.title}</strong><label className="block tiny muted mt-2">{t("Usual sessions / week","Zwykła liczba sesji / tydzień")}<input type="number" min={0} max={21} step={1} className="input w-full mt-1" value={x.value} onChange={e=>x.set(e.target.value)}/></label><label className="block tiny muted mt-2">{t("Main goal","Główny cel")}<select className="select w-full mt-1" value={x.g} onChange={e=>x.sg(e.target.value)}>{["strength","muscle","fitness"].map(g=><option key={g} value={g}>{goal(g)}</option>)}</select></label></div>)}
+ </div>{valid(mine)&&valid(friend)&&<div className="lab-note mt-3" role="status"><p>{t("Difference in weekly sessions","Różnica sesji tygodniowo")}: {Math.abs(Number(mine)-Number(friend))}</p><p>{mineGoal===friendGoal?t("Same stated goal","Ten sam deklarowany cel"):t("Different stated goals","Różne deklarowane cele")}</p><p className="tiny muted">{t("Neither style is automatically better.","Żaden styl nie jest automatycznie lepszy.")}</p></div>}<Button className="mt-3" variant="outline" onClick={()=>{setMine("");setFriend("");setMineGoal("strength");setFriendGoal("strength");}}>{t("Clear comparison","Wyczyść porównanie")}</Button></Card>;
+}
 export function Community({
   data,
   ss,
@@ -495,6 +511,7 @@ export function Community({
   );
   return (
     <div className="dashboard-grid">
+      <FriendComparison/>
       <Card>
         <div className="eyebrow">Community Lab</div>
         <h2 className="mt-4">

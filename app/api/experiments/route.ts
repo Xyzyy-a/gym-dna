@@ -16,6 +16,7 @@ export async function POST(req: NextRequest) {
       [data.targetId, data.factorId].some((x) => !x || x.length > 100) ||
       typeof data.name !== "string" ||
       !data.name.trim() ||
+      (data.sessions !== undefined && data.sessions !== 4 && data.sessions !== 8) ||
       data.name.length > 100
     )
       return json({ error: "Invalid experiment." }, 400);
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
           factorId: data.factorId,
           name: data.name.trim(),
           createdAt: new Date().toISOString(),
-          sequence: ["A", "B", "B", "A", "B", "A", "A", "B"],
+          sequence: data.sessions === 4 ? ["A", "B", "A", "B"] : ["A", "B", "B", "A", "B", "A", "A", "B"],
         },
       ];
     });
