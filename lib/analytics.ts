@@ -112,7 +112,7 @@ export function autopsy(id:string,targetId:string,ss:Session[]){
 export function experimentResults(exp:Experiment,ss:Session[]){
  const relevant=[...new Map(ss.filter(s=>s.exerciseId===exp.targetId&&s.orderKnown&&!s.superset&&Date.parse(s.date)>=Date.parse(exp.createdAt)).sort((a,b)=>a.date.localeCompare(b.date)||a.workoutId.localeCompare(b.workoutId)).map(s=>[s.workoutId,s])).values()];
  const observed=relevant.flatMap<{variant:"A"|"B";session:Session}>(s=>s.after.includes(exp.factorId)&&!s.before.includes(exp.factorId)?[{variant:"A" as const,session:s}]:s.before.includes(exp.factorId)&&!s.after.includes(exp.factorId)?[{variant:"B" as const,session:s}]:[]);
- const accepted:typeof observed=[];let i=0;for(const o of observed){if(i<exp.sequence.length&&o.variant===exp.sequence[i]){accepted.push(o);i++;}}
+ const accepted:typeof observed=[];let i=0;for(const o of observed){if(i>=8&&exp.extensionAt&&Date.parse(o.session.date)<Date.parse(exp.extensionAt))continue;if(i<exp.sequence.length&&o.variant===exp.sequence[i]){accepted.push(o);i++;}}
  const pairs=matchPairs(accepted.filter(o=>o.variant==="B").map(o=>o.session),accepted.filter(o=>o.variant==="A").map(o=>o.session),"order",exp.factorId);
  const paired=new Set(pairs.flatMap(p=>[p.control.workoutId,p.exposed.workoutId]));
  const unmatched=accepted.filter(o=>!paired.has(o.session.workoutId)).map(o=>{
@@ -121,7 +121,7 @@ export function experimentResults(exp:Experiment,ss:Session[]){
  const reason=!others.length?"Waiting for opposite variant":compatible?"Compatible session already paired":mismatch(o.session,others[0].session,"order",exp.factorId)!;
  return {...o,reason};
  });
- return {accepted,observed,pairs,unmatched,delta:pairs.length>=4?median(pairs.map(p=>p.delta)):null};
+ return {accepted,observed,pairs,unmatched,delta:accepted.length===exp.sequence.length&&pairs.length>=4?median(pairs.map(p=>p.delta)):null};
 }
 export function eligibleWorkoutList(data:Dataset,ss:Session[]):Workout[]{const ids=new Set(ss.map(s=>s.workoutId));return data.workouts.filter(w=>ids.has(w.id)).reverse();}
 
