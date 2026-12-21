@@ -51,3 +51,29 @@ test("private PNG preview and protocol invitation", async ({ page }) => {
     expect(await file.failure()).toBeNull();
   }
 });
+test("judge sandbox never requests account data even with an existing session", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.startsWith("/api/")) requests.push(r.url());
+  });
+  await page
+    .context()
+    .addCookies([
+      { name: "dna_session", value: "test", url: "http://127.0.0.1:3000" },
+    ]);
+  await page.goto("/demo");
+  await expect(page.getByText("SYNTHETIC DEMO", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Explore evidence" }).click();
+  await page.getByRole("button", { name: "Plan an experiment" }).click();
+  await page.getByRole("button", { name: "Save experiment" }).click();
+  await page
+    .getByRole("button", { name: "Simulate all eight" })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Apply to DNA" }).first().click();
+  await page.getByRole("button", { name: "DNA Coach", exact: true }).click();
+  await expect(page.getByText(/Your A.B rules/)).toBeVisible();
+  expect(requests).toEqual([]);
+});

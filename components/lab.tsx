@@ -173,6 +173,19 @@ export function Profile({
       old.full && old.total ? (old.total / 4).toFixed(1) : "—",
     ],
     [
+      t(
+        "Rep change · last vs first",
+        "Zmiana powtórzeń · ostatnia vs pierwsza",
+      ),
+      percent(p.repChange),
+      percent(old.repChange),
+    ],
+    [
+      t("Comparable sessions", "Porównywalne sesje"),
+      p.comparable,
+      old.comparable,
+    ],
+    [
       t("RPE coverage", "Dostępność RPE"),
       p.effort + "/" + p.n,
       old.effort + "/" + old.n,
@@ -259,8 +272,8 @@ export function Profile({
       ))}
       <p className="tiny muted mt-3">
         {t(
-          "Bars show workouts per day. Strength needs 4 first sets. Trend uses matching contexts from Coach. Weekly volume and active days require a full window. Excluded sets",
-          "Słupki pokazują treningi dziennie. Siła wymaga 4 pierwszych serii. Trend używa kryteriów Coacha. Serie tygodniowe i dni aktywne wymagają pełnego okresu. Pominięte serie",
+          "Rep change needs 6 sessions with matching load, set type and RPE. This does not measure fatigue. Bars show workouts per day. Strength needs 4 first sets. Trend uses matching contexts from Coach. Weekly volume and active days require a full window. Excluded sets",
+          "Zmiana powtórzeń wymaga 6 sesji z takim samym ciężarem, typem serii i RPE w pierwszej i ostatniej serii. Nie mierzy zmęczenia. Słupki pokazują treningi dziennie. Siła wymaga 4 pierwszych serii. Trend używa kryteriów Coacha. Serie tygodniowe i dni aktywne wymagają pełnego okresu. Pominięte serie",
         )}
         : {p.missing}
       </p>
@@ -542,6 +555,37 @@ export function Community({
               {t("Experiment steps recorded", "Zaliczone kroki eksperymentów")}{" "}
               · {w.accepted}
             </p>
+            <p>
+              {t("New L2+ comparisons", "Nowe porównania L2+")} ·{" "}
+              {w.newlySupported.length}
+            </p>
+            {w.newlySupported.slice(0, 3).map((f) => (
+              <p key={f.id}>
+                {f.target} · {f.factor} · {percent(f.delta)}
+              </p>
+            ))}
+            {w.eligible > 0 && (
+              <p>
+                {t("First sets without RPE", "Pierwsze serie bez RPE")} ·{" "}
+                {w.missing}/{w.eligible}
+              </p>
+            )}
+            {w.next ? (
+              <p className="lab-note">
+                {t(
+                  "Continue the first open test with variant",
+                  "Kontynuuj pierwszy otwarty test wariantem",
+                )}{" "}
+                {w.next}.
+              </p>
+            ) : w.missing > 0 ? (
+              <p className="lab-note">
+                {t(
+                  "Log effort consistently for stricter comparisons.",
+                  "Zapisuj RPE regularnie, aby uzyskać dokładniejsze porównania.",
+                )}
+              </p>
+            ) : null}
             <p className="lead mt-3">
               {t(
                 "Use My DNA to review changes. Export individual results from Evidence or the Lab.",

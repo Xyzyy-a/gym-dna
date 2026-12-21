@@ -1,4 +1,5 @@
 import {
+  analyze,
   median,
   directionAgreement,
   experimentResults,
@@ -71,6 +72,37 @@ export function fingerprint(
     (s) => s.exerciseId === id && Date.parse(s.date) < end,
   );
   const sample = rows.filter((s) => Date.parse(s.date) >= end - 28 * day);
+  // Compare first and last work sets only at the same load and recorded effort.
+  const drops: number[] = [];
+  for (const w of recent) {
+    const entries = w.exercises.filter((x) => x.id === id);
+    if (entries.length !== 1) continue;
+    const ex = entries[0];
+    if (
+      ex.template?.type !== "weight_reps" ||
+      ex.setOrderKnown === false ||
+      ex.supersetId !== null
+    )
+      continue;
+    const work = ex.sets.filter(
+      (s) => s.type === "normal" || s.type === "failure",
+    );
+    const a = work[0],
+      b = work.at(-1);
+    if (
+      work.length < 2 ||
+      !b ||
+      a.type !== b.type ||
+      !a.weightKg ||
+      a.weightKg !== b.weightKg ||
+      a.rpe === null ||
+      a.rpe !== b.rpe ||
+      !a.reps ||
+      !b.reps
+    )
+      continue;
+    drops.push(100 * (b.reps / a.reps - 1));
+  }
   const trend = progressTrends(rows, new Date(end - 1).toISOString())[0];
   const total = muscles.reduce((n, x) => n + x[1], 0);
   return {
@@ -82,6 +114,8 @@ export function fingerprint(
     total,
     workouts: recent.length,
     days: buckets.filter(Boolean).length,
+    repChange: drops.length >= 6 ? median(drops) : null,
+    comparable: drops.length,
     strength: sample.length >= 4 ? median(sample.map((s) => s.score)) : null,
     n: sample.length,
     trend:
@@ -97,6 +131,7 @@ export function weekly(
   data: Dataset,
   ss: Session[],
   experiments: Experiment[],
+  findings?: Finding[],
 ) {
   const last = data.workouts.at(-1)?.start;
   if (!last) return null;
@@ -114,7 +149,28 @@ export function weekly(
       ).length,
     0,
   );
+  const now = findings ?? analyze(data).findings;
+  const before = analyze({
+    ...data,
+    workouts: data.workouts.filter((w) => Date.parse(w.start) < start),
+  }).findings;
+  const previous = new Set(
+    before.filter((f) => level(f) >= 2).map((f) => f.id),
+  );
+  const newlySupported = now.filter(
+    (f) => level(f) >= 2 && !previous.has(f.id),
+  );
+  const latest = ss.filter((s) => Date.parse(s.date) >= start);
+  const pending = experiments.find(
+    (e) => experimentResults(e, ss).accepted.length < e.sequence.length,
+  );
   return {
+    newlySupported,
+    missing: latest.filter((s) => s.rpe === null).length,
+    eligible: latest.length,
+    next: pending
+      ? pending.sequence[experimentResults(pending, ss).accepted.length]
+      : null,
     count: count(start),
     previous:
       Date.parse(data.workouts[0].start) < start - 6 * day
