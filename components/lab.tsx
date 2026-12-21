@@ -544,7 +544,7 @@ export function Community({
             <Button
               variant="outline"
               onClick={async () => {
-                const link = location.origin + "/#order-lab";
+                const link = location.origin + "/demo#order-lab";
                 try {
                   await navigator.clipboard.writeText(link);
                   set(t("Invite copied", "Skopiowano zaproszenie"));

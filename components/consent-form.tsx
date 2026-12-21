@@ -25,7 +25,7 @@ export function ConsentForm({configured,operator,contact}:{configured:boolean;op
     <p className="tiny muted">{c.continue} · {CONSENT_VERSION}</p>
     <Button type="submit" disabled={!accepted}><Link2 size={16} aria-hidden="true"/>{c.action}</Button>
    </form>:<div className="notice">{c.unavailable}</div>}
-   <Button variant="outline" asChild><Link href="/">{c.decline}</Link></Button>
+   <Button variant="outline" asChild><Link href="/demo">{c.decline}</Link></Button>
   </section>
  </main>;
 }
