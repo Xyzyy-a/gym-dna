@@ -1,8 +1,9 @@
+import {details} from "./navigation";
 import {test,expect} from "@playwright/test";
 import {demoData} from "../lib/demo";
 test("judge can run a new experiment start to finish, including no effect and incompatible sessions",async({page})=>{
  await page.goto("/");
- await page.getByRole("button",{name:"Design a two-variant test",exact:true}).click();
+ await page.getByRole("button",{name:"Start 4-session test",exact:true}).click();
  await expect(page.getByLabel("Protocol length")).toHaveValue("4");
  await page.getByLabel("Protocol length").selectOption("8");
  await page.getByRole("textbox",{name:"Hypothesis name"}).fill("Judge rehearsal");
@@ -21,7 +22,7 @@ test("judge can run a new experiment start to finish, including no effect and in
 test("Polish simulation controls, result, isolation and mobile",async({page})=>{
  await page.setViewportSize({width:320,height:844});await page.goto("/");
  await page.getByRole("combobox",{name:"Language",exact:true}).selectOption("pl");
- await page.getByRole("button",{name:"Zaplanuj test dwóch wariantów",exact:true}).click();
+ await page.getByRole("button",{name:"Rozpocznij test 4 sesji",exact:true}).click();
  await expect(page.getByLabel("Liczba sesji")).toHaveValue("4");
  await page.getByLabel("Liczba sesji").selectOption("8");
  await page.getByRole("button",{name:"Zapisz eksperyment",exact:true}).click();
@@ -30,6 +31,7 @@ test("Polish simulation controls, result, isolation and mobile",async({page})=>{
  await expect(page.getByText("Wariant A miał wyższe zaobserwowane wyniki",{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  await page.getByRole("button",{name:"Otwórz menu"}).click();await page.getByRole("button",{name:"Pulpit",exact:true}).click();
+ await details(page);
  await expect(page.getByText(String(demoData.workouts.length),{exact:true})).toBeVisible();
 });
 test("mock connected account hides simulation; loss of authorization clears its data",async({page})=>{

@@ -1,3 +1,4 @@
+import {research,example} from "./navigation";
 import {test,expect} from "@playwright/test";
 test("PL/EN switch keeps draft edits and remembers the selection",async({page})=>{
  await page.goto("/");
@@ -5,7 +6,7 @@ test("PL/EN switch keeps draft edits and remembers the selection",async({page})=
  await page.getByRole("combobox",{name:"Language",exact:true}).selectOption("pl");
  await expect(page.locator("html")).toHaveAttribute("lang","pl");
  await expect(page.getByRole("heading",{name:"Twój profil treningowy"})).toBeVisible();
- await page.getByRole("button",{name:"Kreator planów",exact:true}).click();
+ await research(page,"Kreator planów");
  await expect(page.getByRole("heading",{name:"Kreator planów",exact:true})).toBeVisible();
  await page.getByRole("textbox",{name:"Nazwa planu",exact:true}).fill("Mój plan testowy");
  await page.getByRole("combobox",{name:"Język",exact:true}).selectOption("en");
@@ -19,11 +20,11 @@ test("PL/EN switch keeps draft edits and remembers the selection",async({page})=
 test("Polish evidence and progress recommendations have real translated contents",async({page})=>{
  await page.goto("/");
  await page.getByRole("combobox",{name:"Language",exact:true}).selectOption("pl");
- await page.getByRole("button",{name:"Eksplorator dowodów",exact:true}).click();
+ await research(page,"Eksplorator dowodów");
  await expect(page.getByText("Mediana różnicy",{exact:true})).toBeVisible();
  await expect(page.getByText("Powtarzalny kierunek",{exact:true}).first()).toBeVisible();
  await page.getByRole("button",{name:"Pulpit",exact:true}).click();
- await page.getByRole("button",{name:"Demo Coacha",exact:true}).click();
+ await example(page,"Demo Coacha");
  await expect(page.getByText("Możliwa stagnacja",{exact:true}).first()).toBeVisible();
  await page.getByRole("button",{name:"Czy mój progres stanął?",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Progres",exact:true})).toBeVisible();

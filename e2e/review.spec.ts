@@ -1,7 +1,8 @@
+import {example} from "./navigation";
 import {test,expect} from "@playwright/test";
 import {stableDemoData} from "../lib/demo";
 test("fixed order offers a same-load result and an actionable test",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"Fixed routine demo"}).click();
+ await page.goto("/");await example(page,"Fixed routine demo");
  const c=page.locator(".load-review");await expect(c).toContainText("At the same weight");await expect(c).toContainText("RPE missing");await expect(c.locator(".load-bar")).toHaveCount(6);
  await page.getByRole("button",{name:"Compare two orders"}).click();
  await page.getByRole("button",{name:"Save experiment"}).click();

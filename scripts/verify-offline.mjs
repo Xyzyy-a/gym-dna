@@ -17,7 +17,7 @@ for(const width of [1440,390,320]){
  await card.getByRole("button",{name:"Simulate all eight"}).click();
  const complete=page.locator(".panel").filter({hasText:"Variant A had higher observed output"});await complete.waitFor();await check();
  if(width===1440&&process.env.CAPTURE_SCREENSHOTS)await complete.screenshot({path:"docs/judge-screenshots/03-test-result.png"});
- await page.reload();await click("Fixed routine demo");await page.locator(".load-review").waitFor();await check();
+ await page.reload();await page.locator(".overview-disclosure > summary").filter({hasText:"Meet Alex"}).click();await click("Fixed routine demo");await page.locator(".load-review").waitFor();await check();
  await page.locator(".language-switch select").selectOption("pl");await page.getByText("Przy tym samym ciężarze",{exact:true}).waitFor();await check();
  if(width===1440&&process.env.CAPTURE_SCREENSHOTS)await page.screenshot({path:"docs/screenshots/12-polish-overview.png"});
  await click("Porównaj dwie kolejności");await click("Zapisz eksperyment");await page.locator(".demo-rehearsal select").selectOption("unmatched");await click("Symuluj wszystkie osiem");await page.locator("summary").filter({hasText:"Dlaczego sesje"}).click();await check();assert.equal(await page.getByText("Różnica większa niż jedno powtórzenie",{exact:true}).count(),8);
