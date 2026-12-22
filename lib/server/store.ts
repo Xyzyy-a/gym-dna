@@ -27,17 +27,18 @@ export async function connect(grant:Grant){
  return secret;
 }
 export async function identity(session:string){return transaction(async c=>{const row=await sessionRow(c,session);return {username:row.username};});}
-// Lock the connection row during refresh; persist rotated credentials before subsequent reads.
+// The caller holds a row lock. Persist rotation before any further API read.
+async function refreshLocked(c:PoolClient,row:Connection,failedAccess?:string){
+ const uid=row.hevy_user_id;
+ let tokens=decrypt<Tokens>(row.token_ciphertext,tokenContext(uid)),version=row.token_version;
+ if(tokens.expiresAt<Date.now()+60000||(failedAccess&&tokens.access===failedAccess)){
+  try{const t=await exchange("refresh_token",tokens.refresh);tokens={access:t.access,refresh:t.refresh,expiresAt:t.expiresAt};version=randomToken();await c.query("update dna_connections set token_ciphertext=$1,token_version=$2,touched_at=now() where hevy_user_id=$3",[encrypt(tokens,tokenContext(uid)),version,uid]);}
+  catch(e){if(e instanceof HevyError&&e.code==="invalid_grant"){await c.query("delete from dna_connections where hevy_user_id=$1",[uid]);return null;}throw e;}
+ }
+ return {access:tokens.access,uid,version};
+}
 async function access(session:string,failedAccess?:string){
- const result=await transaction(async c=>{
-  const row=await sessionRow(c,session,true),uid=row.hevy_user_id;
-  let tokens=decrypt<Tokens>(row.token_ciphertext,tokenContext(uid)),version=row.token_version;
-  if(tokens.expiresAt<Date.now()+60000||(failedAccess&&tokens.access===failedAccess)){
-   try{const t=await exchange("refresh_token",tokens.refresh);tokens={access:t.access,refresh:t.refresh,expiresAt:t.expiresAt};version=randomToken();await c.query("update dna_connections set token_ciphertext=$1,token_version=$2,touched_at=now() where hevy_user_id=$3",[encrypt(tokens,tokenContext(uid)),version,uid]);}
-   catch(e){if(e instanceof HevyError&&e.code==="invalid_grant"){await c.query("delete from dna_connections where hevy_user_id=$1",[uid]);return null;}throw e;}
-  }
-  return {access:tokens.access,uid,version};
- });
+ const result=await transaction(async c=>refreshLocked(c,await sessionRow(c,session,true),failedAccess));
  if(!result)throw new AuthError();return result;
 }
 export async function authorized<T>(session:string,fn:(token:string)=>Promise<T>):Promise<T>{
@@ -64,10 +65,26 @@ export async function cleanup(){
  // Check revocation for active connections without retaining workout history.
  const rows=await db().query<Connection>("select * from dna_connections order by touched_at limit 100");
  let checked=0;
+ // The same refresh-before-revocation policy as interactive requests. A single
+ // early 401 can be caused by an expired access token, not withdrawn consent.
  for(const r of rows.rows){
-  try{const t=decrypt<Tokens>(r.token_ciphertext,tokenContext(r.hevy_user_id));if(t.expiresAt>Date.now()+60000){await hevyGet("/v1/workouts/count",t.access);}
-    else{await transaction(async c=>{const x=await c.query<Connection>("select * from dna_connections where hevy_user_id=$1 for update",[r.hevy_user_id]);const current=x.rows[0];if(!current)return;const old=decrypt<Tokens>(current.token_ciphertext,tokenContext(r.hevy_user_id));if(old.expiresAt>Date.now()+60000)return;try{const newToken=await exchange("refresh_token",old.refresh);await c.query("update dna_connections set token_ciphertext=$1,token_version=$2,touched_at=now() where hevy_user_id=$3",[encrypt({access:newToken.access,refresh:newToken.refresh,expiresAt:newToken.expiresAt},tokenContext(r.hevy_user_id)),randomToken(),r.hevy_user_id]);}catch(e){if(e instanceof HevyError&&e.code==="invalid_grant")await c.query("delete from dna_connections where hevy_user_id=$1",[r.hevy_user_id]);else throw e;}});}checked++;
-  }catch(e){if(e instanceof HevyError&&e.status===401)await db().query("delete from dna_connections where hevy_user_id=$1 and token_version=$2",[r.hevy_user_id,r.token_version]);}
+  const accessForCleanup=(failedAccess?:string)=>transaction(async c=>{
+   const current=await c.query<Connection>("select * from dna_connections where hevy_user_id=$1 for update",[r.hevy_user_id]);
+   return current.rows[0]?refreshLocked(c,current.rows[0],failedAccess):null;
+  });
+  try{
+   let a=await accessForCleanup();
+   if(a){
+    try{await hevyGet("/v1/workouts/count",a.access);}
+    catch(e){
+     if(!(e instanceof HevyError)||e.status!==401)throw e;
+     a=await accessForCleanup(a.access);
+     if(a)try{await hevyGet("/v1/workouts/count",a.access);}
+     catch(retry){if(retry instanceof HevyError&&retry.status===401)await db().query("delete from dna_connections where hevy_user_id=$1 and token_version=$2",[a.uid,a.version]);else throw retry;}
+    }
+   }
+   checked++;
+  }catch{/* Temporary provider/network failure: retry a future scheduled check. */}
   await db().query("update dna_connections set touched_at=now() where hevy_user_id=$1",[r.hevy_user_id]);
  }
  return {checked};

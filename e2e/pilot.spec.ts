@@ -79,7 +79,7 @@ test("judge homepage exposes four concrete sessions and account consent in setti
  await expect(plan.getByRole("listitem").nth(1)).toContainText("Incline Dumbbell Press first");
  await expect(plan.getByRole("listitem").nth(2)).toContainText("Bench Press first");
  await expect(plan.getByRole("listitem").nth(3)).toContainText("Incline Dumbbell Press first");
- await expect(plan.getByText("Log RPE",{exact:true})).toHaveCount(4);
+ await expect(plan.getByText("Log weight, reps and RPE",{exact:true})).toHaveCount(4);
  await details(page);
  await expect(page.getByRole("group",{name:"Historical e1RM timeline"})).toBeVisible();
  await expect(page.locator(".hero-card").getByText("Evidence scale L1–L5")).toBeVisible();
@@ -141,4 +141,27 @@ test("first-time experience shows one main decision and keeps specialist tools r
  await research(page,"Interference Map");
  await expect(page.getByRole("heading",{name:"Interference map"})).toBeVisible();
  await expect(page.locator(".matrix")).toContainText("+1.2%");
+});
+
+test("failed account status stays separate from demo and is retryable",async({page})=>{
+ await page.context().addCookies([{name:"dna_session",value:"mock-route-only",url:"http://127.0.0.1:3000"}]);
+ let calls=0;
+ await page.route("**/api/status",route=>++calls===1?route.fulfill({status:503,json:{error:"Unavailable"}}):route.fulfill({json:{configured:true,connected:true,username:"Test identity"}}));
+ await page.route("**/api/data",route=>route.fulfill({json:{data:{synthetic:false,workouts:[],templates:[],warnings:[]},experiments:[],plans:[]}}));
+ await page.goto("/");
+ await expect(page.getByRole("button",{name:"Retry connection check"})).toBeVisible();
+ await expect(page.locator(".matrix")).toHaveCount(0);
+ await expect(page.getByRole("region",{name:"Data source"})).toHaveCount(0);
+ await page.getByRole("button",{name:"Retry connection check"}).click();
+ await expect(page.getByText("HEVY CONNECTED",{exact:true})).toBeVisible();
+ await expect(page.getByText(/no logged workouts to analyze yet/)).toBeVisible();
+ expect(calls).toBe(2);
+});
+
+test("example matrix offers an explicit personal-data entry",async({page})=>{
+ await page.goto("/demo");
+ const link=page.getByRole("link",{name:"Connect Hevy to see your own interaction matrix."});
+ await expect(link).toHaveAttribute("href","/connect");
+ await link.click();
+ await expect(page).toHaveURL(/\/connect$/);
 });

@@ -82,7 +82,7 @@ export function ShareCard({
       );
       if (!blob) throw Error();
       const file = new File([blob], "gym-dna.png", { type: "image/png" });
-      if (native && navigator.canShare?.({ files: [file] })) {
+      if (demo && native && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
         return;
       }
@@ -105,6 +105,7 @@ export function ShareCard({
           ? "Podgląd prywatny. Grafika powstaje na tym urządzeniu."
           : "Private preview. Created on this device."}
       </p>
+      {!demo && <p className="tiny muted">{pl ? "Wynik osobisty: pobierz kopię dla siebie. Udostępnianie z aplikacji jest dostępne tylko dla danych demonstracyjnych." : "Personal result: download a copy for yourself. In-app sharing is available only for demonstration data."}</p>}
       <label>
         <input
           type="checkbox"
@@ -126,7 +127,7 @@ export function ShareCard({
       <canvas ref={draw} width="1080" height={height} aria-label={note} />
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void exportFile(false)}>PNG ↓</Button>
-        {typeof navigator !== "undefined" &&
+        {demo && typeof navigator !== "undefined" &&
           typeof navigator.share === "function" && (
             <Button variant="outline" onClick={() => void exportFile(true)}>
               {pl ? "Udostępnij" : "Share"}
