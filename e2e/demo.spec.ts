@@ -1,3 +1,4 @@
+import {research,example} from "./navigation";
 import {test,expect} from "@playwright/test";
 test("dashboard, maps, evidence and experiments",async({page})=>{
  await page.goto("/");
@@ -11,11 +12,11 @@ test("dashboard, maps, evidence and experiments",async({page})=>{
  const hypothesis=await page.getByRole("textbox",{name:"Hypothesis name"}).inputValue();
  await page.getByRole("button",{name:"Save experiment"}).click();
  await expect(page.getByRole("heading",{name:hypothesis,exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Interference Map",exact:true}).click();
+ await research(page,"Interference Map");
  await expect(page.getByRole("heading",{name:"Interference map"})).toBeVisible();
- await page.getByRole("button",{name:"Workout Autopsy",exact:true}).click();
+ await research(page,"Workout Autopsy");
  await expect(page.getByRole("heading",{name:"Workout autopsy"})).toBeVisible();
- await page.getByRole("button",{name:"Recovery Patterns",exact:true}).click();
+ await research(page,"Recovery Patterns");
  await expect(page.getByRole("heading",{name:"Recovery patterns"})).toBeVisible();
  await page.getByRole("button",{name:"Settings",exact:true}).click();
  await expect(page.getByRole("link",{name:"Connect with Hevy"})).toHaveAttribute("href","/connect");
@@ -33,7 +34,7 @@ test("mobile navigation and no horizontal page overflow",async({page})=>{
 });
 test("fixed-routine scenario supports a hypothesis without fabricating a finding",async({page})=>{
  await page.goto("/");
- await page.getByRole("button",{name:"Fixed routine demo",exact:true}).click();
+ await example(page,"Fixed routine demo");
  await expect(page.getByText("Fixed exercise position",{exact:true})).toBeVisible();
  await expect(page.getByText("Your history has a fixed exercise position.",{exact:false})).toBeVisible();
  await page.getByRole("button",{name:"Plan test"}).first().click();
@@ -41,6 +42,6 @@ test("fixed-routine scenario supports a hypothesis without fabricating a finding
  await page.getByRole("button",{name:"Save experiment"}).click();
  await expect(page.getByText("0/8 sessions",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Overview",exact:true}).click();
- await page.getByRole("button",{name:"Pattern demo",exact:true}).click();
+ await example(page,"Pattern demo");
  await expect(page.getByRole("button",{name:"Explore evidence"})).toBeVisible();
 });

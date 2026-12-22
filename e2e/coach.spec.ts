@@ -1,7 +1,8 @@
+import {example} from "./navigation";
 import {test,expect} from "@playwright/test";
 test("synthetic Coach: plateau, decline, progress, exact evidence, and alternatives",async({page})=>{
  await page.goto("/");
- await page.getByRole("button",{name:"Coach demo",exact:true}).click();
+ await example(page,"Coach demo");
  await expect(page.getByRole("heading",{name:"DNA Coach",exact:true})).toBeVisible();
  await expect(page.getByText("Possible plateau",{exact:true})).toBeVisible();
  await expect(page.getByText("Lower logged output",{exact:true})).toBeVisible();
@@ -16,7 +17,7 @@ test("synthetic Coach: plateau, decline, progress, exact evidence, and alternati
  await expect(page.getByRole("button",{name:"Prioritize with AI"})).toHaveCount(0);
 });
 test("Coach question routing in Polish, unsupported questions and no evidence",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"Coach demo",exact:true}).click();
+ await page.goto("/");await example(page,"Coach demo");
  await page.getByRole("combobox",{name:"Coach focus exercise"}).selectOption("bench");
  await page.getByRole("textbox",{name:"Your question"}).fill("Czy progres stanął?");
  await page.getByRole("button",{name:"Analyze question"}).click();
@@ -50,7 +51,7 @@ test("Coach mobile narrow and tablet, no overflow and no client errors",async({p
  const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
  for(const width of [320,390,768,1024]){
   await page.setViewportSize({width,height:844});await page.goto("/");
-  await page.getByRole("button",{name:"Coach demo",exact:true}).click();
+  await example(page,"Coach demo");
   await expect(page.getByRole("heading",{name:"DNA Coach",exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await page.getByRole("button",{name:"Has my progress stalled?"}).click();
@@ -61,7 +62,7 @@ test("Coach mobile narrow and tablet, no overflow and no client errors",async({p
 });
 test("capture Coach screenshots",async({page})=>{
  test.skip(!process.env.CAPTURE_SCREENSHOTS,"Optional screenshot capture");
- await page.setViewportSize({width:1440,height:1040});await page.goto("/");await page.getByRole("button",{name:"Coach demo",exact:true}).click();
+ await page.setViewportSize({width:1440,height:1040});await page.goto("/");await example(page,"Coach demo");
  await page.getByRole("combobox",{name:"Coach focus exercise"}).selectOption("bench");
  await page.getByRole("button",{name:"Has my progress stalled?"}).click();
  await page.waitForTimeout(300);

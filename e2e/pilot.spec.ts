@@ -1,3 +1,4 @@
+import {research,details} from "./navigation";
 import {test,expect} from "@playwright/test";
 test("four-session journey from evidence to coach and private sharing",async({page})=>{
  await page.goto("/demo");
@@ -20,7 +21,7 @@ test("four-session journey from evidence to coach and private sharing",async({pa
 });
 test("matrix header and cells follow target by predecessor orientation",async({page})=>{
  await page.goto("/demo");
- await page.getByRole("button",{name:"Interference Map",exact:true}).click();
+ await research(page,"Interference Map");
  const cell=page.locator(".matrix tbody button").first();
  const text=await cell.getAttribute("title");
  const axes=await cell.evaluate(el=>{const td=el.closest("td")!;const tr=td.parentElement!;return [tr.querySelector("th")!.textContent,td.closest("table")!.querySelectorAll("thead th")[(td as HTMLTableCellElement).cellIndex].textContent]});
@@ -79,8 +80,65 @@ test("judge homepage exposes four concrete sessions and account consent in setti
  await expect(plan.getByRole("listitem").nth(2)).toContainText("Bench Press first");
  await expect(plan.getByRole("listitem").nth(3)).toContainText("Incline Dumbbell Press first");
  await expect(plan.getByText("Log RPE",{exact:true})).toHaveCount(4);
+ await details(page);
  await expect(page.getByRole("group",{name:"Historical e1RM timeline"})).toBeVisible();
  await expect(page.locator(".hero-card").getByText("Evidence scale L1–L5")).toBeVisible();
  await page.getByRole("button",{name:"Settings",exact:true}).click();
  await expect(page.getByRole("link",{name:"Connect with Hevy"})).toHaveAttribute("href","/connect");
+});
+
+test("data source notice persists across the public sandbox and all personal data stays unrequested",async({page})=>{
+ const requests:string[]=[];
+ page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/"))requests.push(r.url())});
+ await page.goto("/");
+ const source=page.getByRole("region",{name:"Data source"});
+ await expect(source).toContainText("fictional examples, not your workouts");
+ await expect(source).toContainText("After authorization and a successful import");
+ for(const menu of ["My DNA","Experiment Lab","DNA Coach","Community","Settings"]){
+  await page.getByRole("button",{name:menu,exact:true}).click();
+  await expect(source).toBeVisible();
+  await expect(source.getByRole("link",{name:"Analyze my workouts"})).toHaveAttribute("href","/connect");
+ }
+ expect(requests).toEqual([]);
+});
+
+test("connected first import never flashes fictional results; a failed import can be retried",async({page})=>{
+ await page.context().addCookies([{name:"dna_session",value:"mock-route-only",url:"http://127.0.0.1:3000"}]);
+ await page.route("**/api/status",route=>route.fulfill({json:{configured:true,connected:true,username:"Test identity"}}));
+ let release!:()=>void;
+ const wait=new Promise<void>(r=>{release=r});
+ let calls=0;
+ await page.route("**/api/data",async route=>{
+  calls++;
+  if(calls===1){await wait;return route.fulfill({status:503,json:{error:"Import unavailable"}});}
+  const {demoData}=await import("../lib/demo");
+  return route.fulfill({json:{data:{...demoData,synthetic:false,workouts:[],templates:[]},experiments:[],plans:[]}});
+ });
+ await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Importing your workouts"})).toBeVisible();
+ await expect(page.locator(".matrix")).toHaveCount(0);
+ await expect(page.locator(".hero-card")).toHaveCount(0);
+ release();
+ await expect(page.getByRole("alert").filter({hasText:"Import unavailable"})).toContainText("Import unavailable");
+ await expect(page.locator(".matrix")).toHaveCount(0);
+ await page.getByRole("button",{name:"Retry import"}).click();
+ await expect(page.getByText("HEVY CONNECTED",{exact:true})).toBeVisible();
+ await expect(page.getByText(/no logged workouts to analyze yet/)).toBeVisible();
+ await expect(page.getByRole("region",{name:"Data source"})).toHaveCount(0);
+ expect(calls).toBe(2);
+});
+
+test("first-time experience shows one main decision and keeps specialist tools reachable",async({page})=>{
+ await page.goto("/");
+ await expect(page.getByRole("button",{name:"More tools",exact:true})).toHaveAttribute("aria-expanded","false");
+ await expect(page.getByRole("button",{name:"Interference Map",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Start 4-session test",exact:true})).toBeVisible();
+ await expect(page.getByRole("region",{name:"Four-session plan"})).toBeVisible();
+ await expect(page.locator(".matrix")).toContainText("-4.8%");
+ await expect(page.getByRole("group",{name:"Historical e1RM timeline"})).not.toBeVisible();
+ await details(page);
+ await expect(page.getByRole("group",{name:"Historical e1RM timeline"})).toBeVisible();
+ await research(page,"Interference Map");
+ await expect(page.getByRole("heading",{name:"Interference map"})).toBeVisible();
+ await expect(page.locator(".matrix")).toContainText("+1.2%");
 });

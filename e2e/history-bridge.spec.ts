@@ -1,8 +1,9 @@
+import {example} from "./navigation";
 import {test,expect} from "@playwright/test";
 import {returnDemoData} from "../lib/demo";
 test("return demo shows an archival reference and drills into actual evidence",async({page})=>{
  await page.goto("/");
- await page.getByRole("button",{name:"Return demo",exact:true}).click();
+ await example(page,"Return demo");
  await expect(page.getByRole("heading",{name:"Your history doesn't reset"})).toBeVisible();
  const card=page.locator(".history-bridge");
  await expect(card.getByText("91d",{exact:true})).toBeVisible();
@@ -15,7 +16,7 @@ test("return demo shows an archival reference and drills into actual evidence",a
 test("Polish sparse demo fits a narrow mobile viewport",async({page})=>{
  await page.setViewportSize({width:320,height:844});await page.goto("/");
  await page.getByRole("combobox",{name:"Language",exact:true}).selectOption("pl");
- await page.getByRole("button",{name:"Demo powrotu",exact:true}).click();
+ await example(page,"Demo powrotu");
  await expect(page.getByRole("heading",{name:"Twoja historia się nie zeruje"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

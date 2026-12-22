@@ -1,3 +1,4 @@
+import {research} from "./navigation";
 import {test,expect} from "@playwright/test";
 import {demoData,demoExperiment} from "../lib/demo";
 import {analyze} from "../lib/analytics";
@@ -10,7 +11,7 @@ test("one matched pair shows both dated records, not an aggregate or a lonely pl
  await page.route("**/api/status",r=>r.fulfill({json:{configured:true,connected:true,username:"Test identity"}}));
  await page.route("**/api/data",r=>r.fulfill({json:{data:fixture.data,experiments:[],plans:[]}}));
  await page.goto("/");await expect(page.getByText("HEVY CONNECTED",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Evidence Explorer",exact:true}).click();
+ await research(page,"Evidence Explorer");
  await page.locator(".evidence-list").getByText(fixture.title,{exact:true}).first().click();
  await expect(page.locator(".pair-record")).toHaveCount(2);await expect(page.getByText("Difference in this one pair only:",{exact:false})).toBeVisible();
 });

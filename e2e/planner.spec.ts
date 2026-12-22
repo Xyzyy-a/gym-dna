@@ -1,3 +1,4 @@
+import {research,example} from "./navigation";
 import {test,expect} from "@playwright/test";
 test("plan generator, editing, export, storage and deletion",async({page})=>{
  await page.goto("/");await page.getByRole("button",{name:"Build a plan"}).click();
@@ -21,7 +22,7 @@ test("plan generator, editing, export, storage and deletion",async({page})=>{
  await expect(page.getByText("Plan draft saved. Your Hevy routines have not changed.")).toBeVisible();
  const download=page.waitForEvent("download");await page.getByRole("button",{name:"Export draft"}).click();expect((await download).suggestedFilename()).toBe("GYM-DNA-plan.txt");
  await page.getByRole("button",{name:"Overview",exact:true}).click();
- await page.getByRole("button",{name:"Plan Lab",exact:true}).click();
+ await research(page,"Plan Lab");
  await page.getByRole("button",{name:"Open plan My strength draft"}).click();
  await expect(page.getByRole("textbox",{name:"Plan name"})).toHaveValue("My strength draft");
  await page.getByRole("button",{name:"Delete plan My strength draft"}).click();
@@ -38,8 +39,8 @@ test("bodyweight novice plan exposes limitations and caps available days",async(
  await expect(page.getByRole("combobox",{name:"Exercise 1",exact:true}).locator("option",{hasText:"Barbell squat"})).toHaveCount(0);
 });
 test("planner links a specific logged movement to Coach (no inferred mapping)",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"Coach demo",exact:true}).click();
- await page.getByRole("button",{name:"Plan Lab",exact:true}).click();
+ await page.goto("/");await example(page,"Coach demo");
+ await research(page,"Plan Lab");
  await page.locator(".planner-goals").getByRole("button",{name:"Strength",exact:false}).first().click();
  await page.getByRole("combobox",{name:"Experience",exact:true}).selectOption("intermediate");
  await page.getByRole("combobox",{name:"Training days",exact:true}).selectOption("4");
