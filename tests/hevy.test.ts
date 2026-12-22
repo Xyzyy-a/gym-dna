@@ -24,3 +24,16 @@ it("retries a short Retry-After once and respects long cooldowns",async()=>{
  await expect(hevyGet("/v1/workouts","test",slow)).rejects.toMatchObject({status:429});
  expect(slow).toHaveBeenCalledTimes(1);
 });
+
+it("never follows redirects carrying OAuth credentials or bearer tokens",async()=>{
+ const fetcher=vi.fn(async(_input:unknown,init?:RequestInit)=>{
+  expect(init?.redirect).toBe("error");
+  throw new TypeError("redirect refused");
+ });
+ await expect(exchange("authorization_code","dummy",fetcher)).rejects.toThrow("redirect refused");
+ await expect(hevyGet("/v1/workouts","dummy",fetcher)).rejects.toThrow("redirect refused");
+ expect(fetcher).toHaveBeenCalledTimes(2);
+});
+it.each([null,{access_token:"",refresh_token:"x",expires_in:3600},{access_token:"x",refresh_token:" ",expires_in:3600},{access_token:"x",refresh_token:"y",expires_in:"Infinity"}])("rejects malformed token grant %#",async body=>{
+ await expect(exchange("authorization_code","dummy",async()=>json(body))).rejects.toMatchObject({code:"invalid_token_response"});
+});

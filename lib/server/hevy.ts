@@ -8,15 +8,15 @@ type Fetcher=typeof fetch;
 export function oauthURL(state:string){const u=new URL("https://hevy.com/oauth/authorize");u.searchParams.set("client_id",process.env.HEVY_CLIENT_ID??"");u.searchParams.set("redirect_uri",callbackURL());u.searchParams.set("state",state);return u.toString();}
 export async function exchange(grant:"authorization_code"|"refresh_token",value:string,fetcher:Fetcher=fetch):Promise<Grant>{
  const body=new URLSearchParams({grant_type:grant,client_id:process.env.HEVY_CLIENT_ID??"",client_secret:process.env.HEVY_CLIENT_SECRET??"",[grant==="authorization_code"?"code":"refresh_token"]:value});
- const res=await fetcher("https://hevy.com/api/token",{method:"POST",body,cache:"no-store",signal:AbortSignal.timeout(12000),headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"}});
+ const res=await fetcher("https://hevy.com/api/token",{method:"POST",body,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000),headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"}});
  const json=await res.json().catch(()=>({}));
- if(!res.ok)throw new HevyError(res.status,json.error==="invalid_grant"?"invalid_grant":"token_exchange_failed");
- if(typeof json.access_token!=="string"||typeof json.refresh_token!=="string"||!(Number(json.expires_in)>0))throw new HevyError(502,"invalid_token_response");
+ if(!res.ok)throw new HevyError(res.status,json?.error==="invalid_grant"?"invalid_grant":"token_exchange_failed");
+ if(!json||typeof json.access_token!=="string"||!json.access_token.trim()||typeof json.refresh_token!=="string"||!json.refresh_token.trim()||!Number.isFinite(Number(json.expires_in))||Number(json.expires_in)<=0||!Number.isFinite(Date.now()+Number(json.expires_in)*1000))throw new HevyError(502,"invalid_token_response");
  return {access:json.access_token,refresh:json.refresh_token,expiresAt:Date.now()+Number(json.expires_in)*1000,userId:typeof json.user_id==="string"?json.user_id:undefined,username:typeof json.username==="string"?json.username:undefined};
 }
 export async function hevyGet(path:string,token:string,fetcher:Fetcher=fetch):Promise<Record<string,unknown>>{
  if(!/^\/v1\/(workouts(?:\/count)?|exercise_templates)(?:\?|$)/.test(path))throw new Error("Endpoint not permitted");
- const request=()=>fetcher("https://api.hevyapp.com"+path,{headers:{Authorization:`Bearer ${token}`,Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(12000)});
+ const request=()=>fetcher("https://api.hevyapp.com"+path,{headers:{Authorization:`Bearer ${token}`,Accept:"application/json"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000)});
  let res=await request();
  if([429,502,503,504].includes(res.status)){
   const hint=res.headers.get("retry-after");

@@ -2,7 +2,7 @@ import {afterAll,afterEach,beforeAll,beforeEach,describe,expect,it,vi} from "vit
 import {generatePlan,defaultSettings} from "../lib/planner";
 import {CONSENT_VERSION} from "../lib/consent";
 import {readFileSync} from "node:fs";
-import {AuthError,authorized,changeExperiments,connect,db,disconnect,identity,readExperiments,reserveAiRequest,readPlans,changePlans} from "../lib/server/store";
+import {AuthError,authorized,cleanup,changeExperiments,connect,db,disconnect,identity,readExperiments,reserveAiRequest,readPlans,changePlans} from "../lib/server/store";
 const enabled=Boolean(process.env.TEST_DATABASE_URL&&process.env.TEST_DATABASE_DISPOSABLE==="1");
 describe.skipIf(!enabled)("Postgres integration (disposable database only)",()=>{
  beforeAll(async()=>{
@@ -68,4 +68,23 @@ describe.skipIf(!enabled)("Postgres integration (disposable database only)",()=>
   await expect(identity(a)).rejects.toBeInstanceOf(AuthError);
   expect((await db().query("select * from dna_connections")).rowCount).toBe(0);
  });
+ it("scheduled cleanup refreshes an early 401 rather than deleting a valid account",async()=>{
+  const a=await connect(grant("alice"));let refreshes=0;
+  vi.stubGlobal("fetch",vi.fn(async(input:unknown,init?:RequestInit)=>{
+   if(String(input).endsWith("/api/token")){refreshes++;return Response.json({access_token:"rotated",refresh_token:"new-refresh",expires_in:3600});}
+   return (init?.headers as Record<string,string>).Authorization==="Bearer rotated"?fakeCount():Response.json({}, {status:401});
+  }));
+  expect(await cleanup()).toEqual({checked:1});
+  expect(refreshes).toBe(1);expect(await identity(a)).toEqual({username:"alice"});
+ });
+ it("scheduled cleanup deletes invalid grants but preserves temporarily unavailable accounts",async()=>{
+  const a=await connect(grant("alice",true)),b=await connect(grant("bob",true));
+  vi.stubGlobal("fetch",vi.fn(async(_input:unknown,init?:RequestInit)=>{
+   const refresh=(init?.body as URLSearchParams).get("refresh_token");
+   return refresh==="refresh-alice"?Response.json({error:"invalid_grant"},{status:400}):Response.json({}, {status:503});
+  }));
+  await cleanup();await expect(identity(a)).rejects.toBeInstanceOf(AuthError);
+  expect(await identity(b)).toEqual({username:"bob"});
+ });
+
 });

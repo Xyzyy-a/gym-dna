@@ -299,12 +299,14 @@ export function Profile({
   );
 }
 export function Matrix({
+  connectAvailable=false,
   data,
   id,
   findings,
   open,
 }: {
   data: Dataset;
+  connectAvailable?: boolean;
   id: string;
   findings: Finding[];
   open: (f: Finding, days: number) => void;
@@ -377,6 +379,7 @@ export function Matrix({
           "Wiersze = ćwiczenie docelowe; kolumny = ćwiczenie poprzedzające. Wybierz wartość, aby zobaczyć dowody. Kreska oznacza brak oszacowania. Linia przerywana oznacza słabsze dowody. Kolejność nie dowodzi przyczyny.",
         )}
       </p>
+      {data.synthetic && connectAvailable && <p className="tiny muted mb-3">{t("Example matrix. ", "Macierz przykładowa. ")}<a className="green underline" href="/connect">{t("Connect Hevy to see your own interaction matrix.", "Podłącz konto Hevy, żeby zobaczyć swoją macierz interakcji.")}</a></p>}
       {!rows.length ? (
         <p>
           {t(

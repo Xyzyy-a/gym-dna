@@ -106,3 +106,6 @@ GYM DNA starts in English for the contest. Use the **EN / PL** selector in the t
 
 ### Competition audit
 See [release audit and live acceptance checklist](docs/CONTEST_AUDIT.md), [judge walkthrough](docs/JUDGE_WALKTHROUGH.md), [test report](docs/TEST_REPORT.md), and the three synthetic screenshots in docs/judge-screenshots. The isolated Experiment Lab rehearsal illustrates negative, zero, positive and inconclusive outcomes but cannot replace live authorized judge testing.
+
+### Final submission checklist
+Use [Final readiness and post-approval checklist](docs/FINAL_READINESS.md), [submission copy](docs/SUBMISSION.md) and [judge walkthrough](docs/JUDGE_WALKTHROUGH.md). The application deliberately does not bypass Hevy's review or account limits.
