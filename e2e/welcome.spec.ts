@@ -1,0 +1,20 @@
+import {test,expect} from "@playwright/test";
+test("welcome guide is clear, bilingual, optional and preserves connection access",async({page})=>{
+ await page.setViewportSize({width:320,height:844});
+ await page.goto("/");
+ const guide=page.getByRole("region",{name:"Introduction to GYM DNA"});
+ await expect(guide).toContainText("Connect Hevy → review a finding");
+ await guide.getByText("What does each section do?",{exact:true}).click();
+ await expect(guide.getByText("Possible plateaus, recommendations and training plans.",{exact:true})).toBeVisible();
+ await expect(page.getByRole("region",{name:"Data source"}).getByRole("link",{name:"Analyze my workouts"})).toHaveAttribute("href","/connect");
+ await page.getByRole("combobox",{name:"Language",exact:true}).selectOption("pl");
+ const polish=page.getByRole("region",{name:"Wprowadzenie do GYM DNA"});
+ await expect(polish).toContainText("Połącz Hevy → sprawdź odkrycie");
+ await expect(polish.getByText("Wykrywanie możliwej stagnacji, rekomendacje i plany.")).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ await polish.getByText("Do czego służą zakładki?",{exact:true}).click();
+ await expect(polish.getByText("Wykrywanie możliwej stagnacji, rekomendacje i plany.")).not.toBeVisible();
+ await page.getByRole("button",{name:"Otwórz menu"}).click();
+ await page.getByRole("button",{name:"Laboratorium eksperymentów",exact:true}).click();
+ await expect(polish).toHaveCount(0);
+});
