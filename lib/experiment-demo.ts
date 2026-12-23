@@ -13,7 +13,9 @@ export function simulatedExperimentSessions(exp:Experiment,scenario:SimulationCa
  const raw=Array.from({length:limit+1},(_,i)=>{
   const variant=i===0?"A":exp.sequence[i-1],isB=variant==="B";
   const start=i===0?date-hour:date+i*72*hour;
-  const weight=scenario==="difference"&&isB?95:scenario==="reverse"&&isB?105:100;
+  // Two different pair effects with the same median. Keep equal and incompatible controls unchanged.
+  const shift=exp.sequence.length===4?(i===2?4:6):5;
+  const weight=scenario==="difference"&&isB?100-shift:scenario==="reverse"&&isB?100+shift:100;
   const reps=scenario==="unmatched"&&isB?9:5;
   const order=variant==="A"?[target,factor]:[factor,target];
   return {id:`synthetic-rehearsal-${exp.id}-${i}`,title:"Synthetic experiment rehearsal",start_time:new Date(start).toISOString(),end_time:new Date(start+hour).toISOString(),exercises:order.map((e,index)=>({exercise_template_id:e.id,title:e.title,index,superset_id:null,sets:[{index:0,type:"warmup",weight_kg:50,reps:8,rpe:null},{index:1,type:"normal",weight_kg:e.id===target.id?weight:30,reps:e.id===target.id?reps:8,rpe:8}]}))};
