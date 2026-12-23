@@ -1,0 +1,41 @@
+// Record only a fresh local synthetic demo. Start the production build on port 3000 first.
+import {chromium} from "@playwright/test";
+import {mkdir} from "node:fs/promises";
+import {setTimeout as hold} from "node:timers/promises";
+const browser=await chromium.launch();
+const dir="contest-media";
+await mkdir(dir,{recursive:true});
+try{
+ const size={width:1440,height:1000};
+ const context=await browser.newContext({viewport:size,recordVideo:{dir,size},reducedMotion:"reduce"});
+ const page=await context.newPage();
+ const video=page.video();
+ const button=name=>page.getByRole("button",{name,exact:true});
+ const click=async(name,ms)=>{await button(name).click();await hold(ms)};
+ const capture=async name=>page.screenshot({path:dir+"/"+name+".jpg",quality:90,animations:"disabled"});
+ await page.goto("http://127.0.0.1:3000/demo");
+ await page.getByText("SYNTHETIC DEMO",{exact:true}).first().waitFor();
+ await button("Try the 45-second demo").waitFor();
+ await hold(2800);
+ await capture("01-discover");
+ await click("Try the 45-second demo",6300);
+ await click("See four sessions",6200);
+ await click("Run simulation",5400);
+ await click("Alex’s evidence",1200);
+ await page.getByRole("heading",{name:"Evidence log",exact:true}).waitFor();
+ await capture("02-evidence");
+ await hold(4000);
+ await click("Start 4-session pilot",3300);
+ await click("Save experiment",2900);
+ await click("Simulate all four",500);
+ await page.getByText("Four-session pilot completed").evaluate(el=>el.scrollIntoView({block:"center"}));
+ await hold(900);
+ await capture("03-test-result");
+ await hold(4300);
+ await click("DNA Coach",600);
+ await page.getByText(/Preliminary B vs A/).evaluate(el=>el.scrollIntoView({block:"center"}));
+ await hold(5500);
+ await context.close();
+ await video.saveAs(dir+"/GYM-DNA.webm");
+ await video.delete();
+}finally{await browser.close()}
