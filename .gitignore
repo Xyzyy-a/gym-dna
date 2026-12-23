@@ -10,3 +10,7 @@ dist/
 
 private-preview/
 private-hevy-preview/
+
+# Optional local captures, separate from the three submission JPGs
+docs/screenshots/
+docs/judge-screenshots/*.png
