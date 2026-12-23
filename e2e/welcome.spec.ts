@@ -39,6 +39,8 @@ test("import summary separates workout count from eligible sets",async({page})=>
  await expect(summary).toContainText("Workouts from Hevy · 3");
  await expect(summary).toContainText("Sessions for strength analysis");
  await expect(summary).toContainText("too few comparable pairs");
+ await expect(page.getByTestId("sparse-next")).toContainText("then sync Hevy");
+ await expect(page.getByText("Try the 45-second demo")).toHaveCount(0);
  await expect(page.getByText("How to start?",{exact:true})).toHaveCount(0);
  await page.getByRole("combobox",{name:"Language",exact:true}).selectOption("pl");
  await expect(summary).toContainText("Treningi z Hevy · 3");
