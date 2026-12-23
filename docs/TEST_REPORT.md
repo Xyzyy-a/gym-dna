@@ -21,7 +21,7 @@
 - AI off by default, verified approval gates, unauthenticated and cross-origin requests, consent, request body validation, account-level concurrent cooldown, foreign exercise ID, no evidence, no user-supplied evidence accepted, minimal provider payload, strict valid index response, refusal, malformed/invalid output, provider/network failure, verified local fallback.
 - OAuth and API calls are simulated in repeatable tests. PostgreSQL database tests are real but use mocked external network dependencies.
 
-Actual screenshots in docs/screenshots show only synthetic data. Coverage is broad but not an exhaustive proof of all real-world scenarios.
+The retained contest screenshots in docs/judge-screenshots show only synthetic data; obsolete captures remain recoverable in Git history. Coverage is broad but not an exhaustive proof of all real-world scenarios.
 
 Not yet verified: real Hevy credentials, live authorization and scope approval, actual API response variations, deployed Vercel/Supabase infrastructure, integration review, full security/privacy audit, true external OpenAI request with verified ZDR/model/approval, contest submission. A local database test and mocked model do not constitute external approval or live deployment. External AI remains disabled until conditions in COACH.md are satisfied.
 
