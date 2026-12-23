@@ -2,7 +2,15 @@
 
 **Your workouts leave clues.** An independent, read-only Hevy companion and personal performance laboratory built for **Hevy Labs / Best Insight**.
 
-This repository contains a working synthetic demonstration, deterministic analysis engine, evidence explorer, experiment tracker, DNA Coach with plateau detection and an optional approval-gated model ranker, Plan Lab with editable strength-training drafts, a server-side OAuth integration implementation, and tests. The demo works **without credentials**. Real Hevy authorization requires your own registered OAuth application, PostgreSQL, deployed privacy configuration, and end-to-end live testing. GYM DNA is not affiliated with or endorsed by Hevy.
+Does your bench press change when you do incline presses first? GYM DNA compares similar workouts from your own Hevy history. Inspect the paired sessions, test both orders and decide whether the pattern is worth following.
+
+- [Try the interactive demo](https://gym-dna.vercel.app/demo) with fictional workouts. Choose **Try the 45-second demo** to follow Alex from a finding to a four-session pilot.
+- [Connect your Hevy account](https://gym-dna.vercel.app/connect) to analyze your own workouts after authorization and a successful import. The integration is read-only.
+- [Read the judge walkthrough](docs/SUBMISSION.md) for the full experiment and recording instructions.
+
+Two matched pairs give a preliminary result. Exercise order alone cannot explain a change in performance. The analysis works without an external AI provider.
+
+GYM DNA is independent and is not affiliated with or endorsed by Hevy.
 
 ## Run locally
 
@@ -61,6 +69,8 @@ For a preinstalled Chromium set CHROMIUM_PATH to its executable. Playwright star
 5. Review the privacy notice and applicable data protection requirements; establish processor agreements and retention/deletion policy. Do not publish live integration while disclosures or required review are incomplete.
 
 ## Architecture
+
+Dashboard, Experiment Lab and Coach use the same matched sessions. `lib/experiment-progress.ts` evaluates each experiment once per input change, then checks decisions against the current evidence. Only synthetic datasets can use rehearsals and local decisions.
 
 - **Next.js / TypeScript** App Router, CSS/Tailwind 4, local shadcn-compatible Button/Card, Lucide, Recharts.
 - **lib/analytics.ts**: pure deterministic eligibility, matching, evidence and experiment tracking. No LLM required.
