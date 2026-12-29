@@ -63,7 +63,8 @@ export function Decision({
     {r.pilotDelta!==null&&<ShareCard demo={demo} value={percent(r.pilotDelta)} title={target+" / "+factor} note={t("Preliminary · 2 pairs · B vs A","Wstępny · 2 pary · B vs A")}/>}
   </section>;
   return (
-    <section className="lab-note">
+    <section className="lab-note" aria-live="polite">
+      <h3 className="font-semibold mb-2">{r.delta===null?t("Sequence complete, result inconclusive","Sekwencja zakończona, wynik niejednoznaczny"):Math.abs(r.delta)<2?t("Small observed difference","Mała zaobserwowana różnica"):r.delta<0?t("Variant A had higher observed output","Wariant A miał wyższe zaobserwowane wyniki"):t("Variant B had higher observed output","Wariant B miał wyższe zaobserwowane wyniki")}</h3>
       <div className="eyebrow mb-2">L{evidenceLevel} · {evidenceLevel===5?t("Replicated personal test","Powtórzony test osobisty"):evidenceLevel===4?t("Completed personal test","Zakończony test osobisty"):t("Exploratory result","Wynik wstępny")}</div>
       <strong>
         {v.choice === "apply"
@@ -77,8 +78,9 @@ export function Decision({
                   "Niejednoznaczny wynik • zachowaj obecny plan",
                 )}
       </strong>
-      {v.prefer && (
+      {v.prefer && v.choice !== "dismiss" && (
         <p>
+          {t("If ","Jeśli ")}{target}{t(" is your priority, try this order next time: "," jest priorytetem, na kolejnym treningu wypróbuj kolejność: ")}
           {v.prefer === "A" ? target + " → " + factor : factor + " → " + target}
         </p>
       )}
