@@ -47,8 +47,19 @@ export function Decision({
   if(e.sequence.length===4) return <section className="lab-note" aria-live="polite">
     <div className="eyebrow mb-2">L1 · {t("Exploratory result","Wynik wstępny")}</div><strong>{t("Four-session pilot completed","Pilotaż czterech sesji zakończony")}</strong>
     <p>{t("Preliminary B vs A","Wstępny wynik B względem A")} · {percent(r.pilotDelta)} · {r.pairs.length}/2 {t("pairs","par")}</p>
-    <p>{r.pilotDelta===null?t("Not enough comparable pairs with recorded RPE. Keep your routine.","Brak dwóch porównywalnych par z zapisanym RPE. Zachowaj plan."):t("Two pairs are an initial signal, not a validated rule. Coach recommends checking four more suitable sessions.","Dwie pary to wstępny sygnał, nie potwierdzona reguła. Coach zaleca sprawdzenie czterech kolejnych odpowiednich sesji.")}</p>
-    {r.pilotDelta!==null&&<p>{Math.abs(r.pilotDelta)<2?t("Small observed difference; keep your routine while testing further.","Mała zaobserwowana różnica; zachowaj plan podczas dalszego testowania."):t("Higher observed output: ","Wyższy zaobserwowany wynik: ")+(r.pilotDelta<0?target+" → "+factor:factor+" → "+target)}</p>}{v.canExtend&&!demo&&<Button disabled={busy} onClick={()=>save("extend")}>{t("Continue for four sessions","Kontynuuj przez cztery sesje")}</Button>}
+    <h3 className="font-semibold mt-3">{t("What the pairs show","Co pokazują pary")}</h3>
+    <p>{r.pilotDelta===null
+      ? t("Two comparable pairs with RPE are required. No reliable estimate yet.","Potrzeba dwóch porównywalnych par z RPE. Brakuje danych do oceny.")
+      : Math.abs(r.pilotDelta)<2
+      ? t("The median difference was below 2%. Neither order clearly stood out.","Różnica medianowa była poniżej 2%. Żadna kolejność wyraźnie się nie wyróżniała.")
+      : !r.pairs.every(pair=>Math.sign(pair.delta)===Math.sign(r.pilotDelta!))
+      ? t("The two pairs did not agree on which order performed better.","Obie pary nie wskazały zgodnie lepszej kolejności.")
+      : t("Both pairs showed higher first-set performance for ","W obu parach wyższy wynik pierwszej serii dla ")+target+t(" with this order: "," odnotowano przy kolejności: ")+(r.pilotDelta<0?target+" → "+factor:factor+" → "+target)}</p>
+    <h3 className="font-semibold mt-3">{t("Next workout","Następny trening")}</h3>
+    <p>{r.pilotDelta===null
+      ? t("Keep your routine. Check the logged weights, reps and RPE before planning another test.","Zachowaj swój plan. Sprawdź zapis ciężarów, powtórzeń i RPE przed kolejnym testem.")
+      : t("Two pairs are preliminary. To check the pattern over four more sessions, start with ","Dwie pary dają wstępny wynik. Aby sprawdzić go w czterech kolejnych sesjach, zacznij od ")+factor+" → "+target+t(". Log weight, reps and RPE under similar conditions.",". Zapisz ciężar, powtórzenia i RPE w podobnych warunkach.")}</p>
+    {v.canExtend&&!demo&&<Button disabled={busy} onClick={()=>save("extend")}>{t("Continue for four sessions","Kontynuuj przez cztery sesje")}</Button>}
     {r.pilotDelta!==null&&<ShareCard demo={demo} value={percent(r.pilotDelta)} title={target+" / "+factor} note={t("Preliminary · 2 pairs · B vs A","Wstępny · 2 pary · B vs A")}/>}
   </section>;
   return (
@@ -77,6 +88,7 @@ export function Decision({
           "Sugestia wymaga minimum 4 par, co najmniej 2% różnicy medianowej i 75% zgodności kierunku. To nie dowodzi przyczynowości.",
         )}
       </p>
+      {(!v.prefer || v.choice==="dismiss") && <p>{t("Keep your usual order next time. Log weight, reps and RPE for comparison.","Na następnym treningu zachowaj zwykłą kolejność. Zapisz ciężar, powtórzenia i RPE do porównania.")}</p>}
       {e.decision && !v.choice && (
         <p>
           {t(
