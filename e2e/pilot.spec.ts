@@ -7,7 +7,11 @@ test("four-session journey from evidence to coach and private sharing",async({pa
  await page.getByRole("button",{name:"Explore evidence"}).click();
  await page.getByRole("button",{name:"Start 4-session pilot"}).click();
  await page.getByRole("button",{name:"Save experiment"}).click();
+ await expect(page.getByText(/^Return after 4 sessions\. Sync Hevy/)).toBeVisible();
  await page.getByRole("button",{name:"Simulate all four"}).click();
+ await expect(page.getByText(/^Return after 4 sessions\. Sync Hevy/)).toHaveCount(0);
+ await expect(page.getByText("What the pairs show",{exact:true})).toBeVisible();
+ await expect(page.getByText(/Two pairs are preliminary/)).toContainText("Incline Dumbbell Press → Bench Press");
  await expect(page.getByText("Four-session pilot completed")).toBeVisible();
  await expect(page.getByText(/Preliminary B vs A/)).toContainText("-5.0%");
  await page.getByRole("button",{name:"DNA Coach",exact:true}).click();
